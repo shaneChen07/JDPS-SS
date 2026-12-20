@@ -8,7 +8,7 @@
 /* ★ 遊戲後台：Apps Script 部署後、結尾是 /exec 的網址（換了部署網址才需要修改這一行） */
 window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv2CH_pna5Cc3Nx95YDlyyKbI-0YV4yDIgXsQMavrY62S3hrt1MMVN/exec";
 </script>
-<link rel="stylesheet" href="game.css?v=88b8c52dbe">
+<link rel="stylesheet" href="game.css?v=2de838493b">
 <style>
 #harborBoot{position:fixed;inset:0;display:grid;place-items:center;z-index:2147483645;font:600 17px/1.7 system-ui,sans-serif;color:#184b42;text-align:center;background:radial-gradient(ellipse at 11% 10%,#fff9cd,transparent 50%),linear-gradient(#ffdfbd,#fff3da 53%,#9fdccb 54%,#4cb2ad)}
 #harborBoot>div{margin:20px;padding:25px 32px 30px;max-width:32em;border:3px solid #fff8d0;border-radius:2rem;background:#fff8e8;box-shadow:0 6px 0 #b17d42,0 15px 36px #75471b35}
@@ -37,6 +37,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
     </button>
     <div class="subj-tog" id="subjTog" role="group" aria-label="切換科目"></div><button class="chip" id="syncChip" data-act="sync-info" data-s="none" aria-label="同步狀態"><span class="dot"></span><span class="st-text" id="syncText">冒險準備中</span></button>
     <span class="star-count" title="累積星星"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg><span id="starTop" class="num">0</span></span>
+    <span class="stat-chip" id="statChip" hidden></span>
     <button class="btn btn-ghost btn-sm" aria-label="冒險音樂" id="musicBtn" data-act="music" aria-pressed="false"><span aria-hidden="true">♪</span><span class="music-label" id="musicLabel">開啟音樂</span></button>
     <button class="btn btn-quiet btn-sm" id="teacherBtn" data-act="teacher" hidden>教師後台</button>
     <details class="menu" id="menu">
@@ -72,7 +73,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
     <div class="pins" id="pins"><button type="button" data-act="arenaOpen" id="arenaPin" hidden>對戰島</button></div>
     <button type="button" class="chest-btn" id="chestBtn" data-act="chestOpen" hidden aria-label="打開神秘寶箱"><span>開寶箱</span></button>
     <button type="button" class="chest-hint" id="chestHint" data-act="chestFly" hidden>尋找寶箱</button>
-    <div class="hud hud-title glass"><div class="eyebrow" id="hudEyebrow">3D Social Adventure</div><h2 id="hudTitle">島嶼星空</h2><div class="stat-chip" id="statChip" hidden></div></div>
+    <div class="hud hud-title glass"><div class="eyebrow" id="hudEyebrow">3D Social Adventure</div><h2 id="hudTitle">島嶼星空</h2></div>
     <div class="hud hud-region glass" id="regionCard" hidden role="region" aria-live="polite" aria-label="群島介紹"></div>
     <div class="hud hud-ctrl glass" role="group" aria-label="視角控制" id="hudCtrl">
       <button class="btn btn-ghost btn-icon btn-sm" data-act="rot-l" aria-label="向左旋轉" data-3d><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/></svg></button>
@@ -286,7 +287,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
    if(!r.ok)throw Object.assign(Error(r.error||'同步失敗。'),{service:true,status:r.status||503});
    return r.data;
  }
- window.GASIsland=Object.freeze({page,url:base,build:'88b8c52dbe',instance:'jiande',rpc,
+ window.GASIsland=Object.freeze({page,url:base,build:'2de838493b',instance:'jiande',rpc,
    audio:k=>Promise.resolve('music/'+k+'.mp3'),
    depart:()=>location.reload(),
    img:name=>'art/'+name+'.webp'});
@@ -300,15 +301,15 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
  });
 })();
 </script>
-<script src="js/three.r128.min.js?v=88b8c52dbe"></script>
-<script src="js/score.js?v=88b8c52dbe"></script>
-<script src="js/arena-model.js?v=88b8c52dbe"></script>
-<script src="js/arena.js?v=88b8c52dbe"></script>
-<script src="js/isles.js?v=88b8c52dbe"></script>
-<script src="js/workshop.js?v=88b8c52dbe"></script>
-<script src="js/adventure.js?v=88b8c52dbe"></script>
-<script src="js/turntable.js?v=88b8c52dbe"></script>
-<script src="js/reef.js?v=88b8c52dbe"></script>
-<script src="js/Island.js?v=88b8c52dbe"></script>
+<script src="js/three.r128.min.js?v=2de838493b"></script>
+<script src="js/score.js?v=2de838493b"></script>
+<script src="js/arena-model.js?v=2de838493b"></script>
+<script src="js/arena.js?v=2de838493b"></script>
+<script src="js/isles.js?v=2de838493b"></script>
+<script src="js/workshop.js?v=2de838493b"></script>
+<script src="js/adventure.js?v=2de838493b"></script>
+<script src="js/turntable.js?v=2de838493b"></script>
+<script src="js/reef.js?v=2de838493b"></script>
+<script src="js/Island.js?v=2de838493b"></script>
 </body>
 </html>
