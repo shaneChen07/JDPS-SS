@@ -13052,9 +13052,9 @@ if(FAMILY){const lb=document.querySelector('label[for="fName"]');if(lb)lb.textCo
 {const zl=document.getElementById("zoneLink");if(zl){zl.href=zoneHref(FAMILY?"":"family");zl.target=zoneTarget();zl.querySelector("span").textContent=FAMILY?"老師、學生請由此進入":"家長親子區（免登入）"}}
 /* 新島嶼預告影片：預設用 GitHub Pages 上的檔案（Apps Script 版放不下影片） */
 const TEASER=(()=>{let t=null;try{t=GASIsland.teaser&&GASIsland.teaser()}catch(e){}const b="https://shanechen07.github.io/JDPS-SS/video/";return t||{src:b+"asia-trailer.mp4",poster:b+"asia-poster.webp",thumb:b+"asia-thumb.webp"}})();
-{const im=document.getElementById("teaserThumb"),card=document.getElementById("teaserCard");if(im&&card){im.onload=()=>{card.hidden=false};im.onerror=()=>{card.hidden=true};im.src=TEASER.thumb}}
+{const im=document.getElementById("teaserThumb"),show=v=>["teaserCard","mapTeaser","menuTeaser"].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=!v});if(im){im.onload=()=>{const m=document.getElementById("mapTeaserThumb");if(m)m.src=TEASER.thumb;show(true)};im.onerror=()=>show(false);im.src=TEASER.thumb}}
 let teaserMusic=false;
-function openTeaser(){const v=$("#teaserVideo");if(!v)return;if(!v.getAttribute("src")){v.poster=TEASER.poster;v.src=TEASER.src}
+function openTeaser(){const v=$("#teaserVideo");if(!v)return;const mn=document.getElementById("menu");if(mn)mn.open=false;if(!v.getAttribute("src")){v.poster=TEASER.poster;v.src=TEASER.src}
   teaserMusic=!!STORE.music;if(teaserMusic&&ACT.music)ACT.music();
   $("#teaserMsg").hidden=true;v.onerror=()=>{const m=$("#teaserMsg");m.textContent="影片暫時無法播放，請確認網路連線後再試一次。";m.hidden=false};
   openLayer("teaser");try{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
