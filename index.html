@@ -8,7 +8,7 @@
 /* ★ 遊戲後台：Apps Script 部署後、結尾是 /exec 的網址（換了部署網址才需要修改這一行） */
 window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv2CH_pna5Cc3Nx95YDlyyKbI-0YV4yDIgXsQMavrY62S3hrt1MMVN/exec";
 </script>
-<link rel="stylesheet" href="game.css?v=2de838493b">
+<link rel="stylesheet" href="game.css?v=5856214e69">
 <style>
 #harborBoot{position:fixed;inset:0;display:grid;place-items:center;z-index:2147483645;font:600 17px/1.7 system-ui,sans-serif;color:#184b42;text-align:center;background:radial-gradient(ellipse at 11% 10%,#fff9cd,transparent 50%),linear-gradient(#ffdfbd,#fff3da 53%,#9fdccb 54%,#4cb2ad)}
 #harborBoot>div{margin:20px;padding:25px 32px 30px;max-width:32em;border:3px solid #fff8d0;border-radius:2rem;background:#fff8e8;box-shadow:0 6px 0 #b17d42,0 15px 36px #75471b35}
@@ -125,6 +125,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
       </button>
       
       <p class="stat-line" id="inviteStats" hidden aria-live="polite"></p>
+      <a class="zone-link" id="zoneLink" href="#"><span>家長親子區（免登入）</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
     <button id="scoreMini" class="sound-mini" data-act="soundPanel" type="button"><span class="mini-disc" aria-hidden="true"><i></i></span><span><small>冒險原聲帶</small><b id="scoreMiniTitle">燈塔的約定</b></span><i class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></i></button>
     <div class="welcome-bottom"><span>© 2026 桃園市建德國小・煥文老師</span><button data-act="credits">版權說明</button></div>
@@ -273,7 +274,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
 (function(){
  'use strict';
  const base=location.origin+location.pathname;
- let page='game';try{if(new URLSearchParams(location.search).get('page')==='teacher')page='teacher'}catch(e){}
+ let page='game';try{const q=new URLSearchParams(location.search).get('page');if(q==='teacher'||q==='family')page=q}catch(e){}
  const api=String(window.ISLAND_API_URL||'').trim();
  async function rpc(fn,args=[],pass=''){
    if(!api)throw Object.assign(Error('還沒有設定遊戲後台網址（index.html 開頭的 ISLAND_API_URL）。'),{service:true,status:400});
@@ -287,7 +288,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
    if(!r.ok)throw Object.assign(Error(r.error||'同步失敗。'),{service:true,status:r.status||503});
    return r.data;
  }
- window.GASIsland=Object.freeze({page,url:base,build:'2de838493b',instance:'jiande',rpc,
+ window.GASIsland=Object.freeze({page,url:base,build:'5856214e69',instance:'jiande',rpc,
    audio:k=>Promise.resolve('music/'+k+'.mp3'),
    depart:()=>location.reload(),
    img:name=>'art/'+name+'.webp'});
@@ -301,15 +302,15 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
  });
 })();
 </script>
-<script src="js/three.r128.min.js?v=2de838493b"></script>
-<script src="js/score.js?v=2de838493b"></script>
-<script src="js/arena-model.js?v=2de838493b"></script>
-<script src="js/arena.js?v=2de838493b"></script>
-<script src="js/isles.js?v=2de838493b"></script>
-<script src="js/workshop.js?v=2de838493b"></script>
-<script src="js/adventure.js?v=2de838493b"></script>
-<script src="js/turntable.js?v=2de838493b"></script>
-<script src="js/reef.js?v=2de838493b"></script>
-<script src="js/Island.js?v=2de838493b"></script>
+<script src="js/three.r128.min.js?v=5856214e69"></script>
+<script src="js/score.js?v=5856214e69"></script>
+<script src="js/arena-model.js?v=5856214e69"></script>
+<script src="js/arena.js?v=5856214e69"></script>
+<script src="js/isles.js?v=5856214e69"></script>
+<script src="js/workshop.js?v=5856214e69"></script>
+<script src="js/adventure.js?v=5856214e69"></script>
+<script src="js/turntable.js?v=5856214e69"></script>
+<script src="js/reef.js?v=5856214e69"></script>
+<script src="js/Island.js?v=5856214e69"></script>
 </body>
 </html>

@@ -11192,7 +11192,12 @@ const Sound={ctx:null,master:null,on:false,timer:null,step:0,next:0,
 };
 
  
-const LS_KEY="jiande-civic-adventure-v1";
+const FAMILY=(()=>{try{return GASIsland.page==="family"}catch(e){return false}})();
+if(FAMILY){document.documentElement.classList.add("family-zone");document.title="島嶼小公民探險隊｜家長親子區"}
+const LS_KEY=FAMILY?"jiande-civic-family-v1":"jiande-civic-adventure-v1";
+function zoneHref(p){try{if(GASIsland.link)return GASIsland.link(p||"")}catch(e){}const u=GASIsland.url||"";return p?u+"?page="+p:u}
+function zoneTarget(){try{return GASIsland.link?"_self":"_top"}catch(e){return "_top"}}
+function seatText(r){return FAMILY?"家長親子區":`${r.cls} 班 ${r.seat} 號`}
 let STORE={current:null,profiles:{},introSeen:false,music:false};
 function loadLocal(){try{const raw=localStorage.getItem(LS_KEY);if(raw){const o=JSON.parse(raw);if(o&&typeof o==="object")STORE=Object.assign(STORE,o)}}catch(e){}
   const P={};for(const [k,r] of Object.entries(STORE.profiles||{})){if(!r||typeof r!=="object"||!r.cls)continue;migrateRec(r);if(!VERSIONS[r.ver])r.ver="h6";const nk=keyOf(r.ver,r.cls,r.seat);P[nk]=r;if(STORE.current===k)STORE.current=nk}STORE.profiles=P;if(STORE.lastVer&&!VERSIONS[STORE.lastVer])STORE.lastVer=null}
@@ -11225,9 +11230,9 @@ function mergeRecords(a,b){a=migrateRec(a);b=migrateRec(b);
 
  
 const S={status:"none",writable:true,online:false,settings:{},classes:[],capsReady:false,zone:0};
-function idPass(r){return r&&r.cls?"ID1:"+[r.cls,String(r.seat),r.name].map(encodeURIComponent).join(":"):""}
+function idPass(r){return !FAMILY&&r&&r.cls?"ID1:"+[r.cls,String(r.seat),r.name].map(encodeURIComponent).join(":"):""}
 function nicePass(p){return ""}
-function shareLinks(){return {stu:GASIsland.url,teacher:GASIsland.url+"?page=teacher"}}
+function shareLinks(){return {stu:GASIsland.url,teacher:GASIsland.url+"?page=teacher",family:GASIsland.url+"?page=family"}}
 const teacherFns=new Set(['apiTeacherData','apiTeacherDelete','apiAddClass','apiDeleteClass','apiClassOwner','apiSaveSettings','apiAccountSave','apiAccountDelete','apiImportRecords','apiTeacherLogin','apiChangePassword'])
 function api(fn,args=[],key=""){return GASIsland.rpc(fn,args,key)}
 function gs(fn,...args){return api(fn,args,teacherFns.has(fn)||fn==='apiInit'||fn==='apiStats'?'':STORE.pass)}
@@ -11238,7 +11243,7 @@ async function refreshInfo(){
  catch(e){S.online=false;return false}
 }
 async function initCaps(){
- $("#menuTeacher").hidden=false;$("#inviteTeacher").hidden=false
+ if(!FAMILY){$("#menuTeacher").hidden=false;$("#inviteTeacher").hidden=false}
  S.capsReady=true;setTimeout(()=>loadStats(true),300)
  const pg=GASIsland.page
  if(pg==='teacher')openTeacher()
@@ -11250,7 +11255,7 @@ async function initCaps(){
 const STATS={d:null,t:0,shown:{},busy:false};
 function statsFirstVisit(){try{if(sessionStorage.getItem(LS_KEY+"-visit"))return false;let pg="";try{pg=GASIsland.page||""}catch(e){}return pg!=="teacher"}catch(e){return false}}
 async function statsFetch(){
- const hit=statsFirstVisit();const d=await gs("apiStats",hit?1:0);
+ const hit=statsFirstVisit();const d=await gs("apiStats",hit?1:0,FAMILY?"family":"");
  if(hit)try{sessionStorage.setItem(LS_KEY+"-visit","1")}catch{}
  return d;
 }
@@ -11271,8 +11276,9 @@ setInterval(()=>loadStats(),180000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-STATS.t>60000)loadStats()});
 function canSync(){return !!(rec()&&STORE.pass)}
 function setStatus(state,msg=""){
+ if(FAMILY){state="home";msg=""}
  S.status=state;S.detail=msg;
- const map={none:"冒險準備中",checking:"讀取進度中",local:"進度暫存在本機",syncing:"同步中",synced:"已同步給老師",error:"尚未同步"}
+ const map={home:"親子區・存在本機",none:"冒險準備中",checking:"讀取進度中",local:"進度暫存在本機",syncing:"同步中",synced:"已同步給老師",error:"尚未同步"}
  const chip=$("#syncChip");chip.dataset.s=state;$("#syncText").textContent=map[state]||""
  chip.setAttribute("aria-label","同步狀態："+map[state]);chip.title=msg||map[state]
 }
@@ -12794,7 +12800,7 @@ function initWorld(){
  
 function setActiveRegion(v){
   const newGrp=ensureGroup(grpOf(v));const prev=W3.activeReg;const G=layoutOf(v);const R=W3.regions[v];
-  decorateShore(W3,G);Isles.dress(W3,G);ArenaModel.place(W3,G);W3.nodes.forEach((n,i)=>{const [x,y]=G.nodes[i];n.p.set(G.wx(x),LAND_Y,G.wz(y));n.g.position.copy(n.p);n.l=LEVELS[i]});
+  decorateShore(W3,G);Isles.dress(W3,G);if(!FAMILY)ArenaModel.place(W3,G);W3.nodes.forEach((n,i)=>{const [x,y]=G.nodes[i];n.p.set(G.wx(x),LAND_Y,G.wz(y));n.g.position.copy(n.p);n.l=LEVELS[i]});
   const o=new THREE.Object3D();WORLD_ORDER.forEach((u,k)=>{const Gu=layoutOf(u);Gu.nodes.forEach(([x,y],i)=>{o.position.set(Gu.wx(x),LAND_Y+.06,Gu.wz(y));o.scale.setScalar(u===v||grpOf(u)!==grpOf(v)?.001:1);o.updateMatrix();W3.discs.setMatrixAt(k*18+i,o.matrix)})});W3.discs.instanceMatrix.needsUpdate=true;
   if(prev&&prev!==v&&W3.regions[prev]){const P=W3.regions[prev];const wht=new THREE.Color(0xffffff);for(let k=0;k<P.dots.count;k++)P.dots.setColorAt(k,wht);P.dots.instanceColor.needsUpdate=true;P.beacon.visible=true;
     disposeGroup(P.props);P.props=null;queueStaticProps(prev)}
@@ -12918,7 +12924,7 @@ function updatePins(){
       for(const dy of [0,-28,28,-56,56]){const r=[s.x-t.el._w/2,s.y+dy-t.el._h,s.x+t.el._w/2,s.y+dy];if(!hit(r)){best={dy,r};break}}
       t.el.classList.toggle("dim",!best);if(best)rects.push(best.r);put(t.el,s,best?best.dy:0)});
     const Bn=R.banner;const showB=R.root.visible&&(ov||fr!==v);const s=showB?proj(Math.abs(Math.sin(CAM.az))>.5?Bn.pc:Bn.p,0):null;if(!s){Bn.el.hidden=true}else{Bn.el.hidden=false;put(Bn.el,s)}}
-  ArenaModel.pin(W3,proj,put,hit);
+  if(!FAMILY)ArenaModel.pin(W3,proj,put,hit);
   const lt=W3.lhItem;const ls=!ov&&fr===W3.activeReg&&CAM.r>W3.fitR*.57?proj(lt.p,0):null;if(!ls)lt.el.hidden=true;else{lt.el.hidden=false;size(lt.el);const r=[ls.x-lt.el._w/2,ls.y-lt.el._h,ls.x+lt.el._w/2,ls.y];lt.el.classList.toggle("dim",hit(r));put(lt.el,ls)}
 }
 function onFocusChange(){
@@ -12983,7 +12989,7 @@ function renderWorld(){if(W3.on)updateWorldState()}
 function renderTop(){const r=rec();$("#starTop").textContent=starsOf(r);const m=STORE.music;$("#musicBtn").setAttribute("aria-pressed",m?"true":"false");$("#musicLabel").textContent=m?"關閉音樂":"開啟音樂";const ab=$("#welcomeSound");ab.setAttribute("aria-pressed",String(m));ab.title=m?"關閉冒險音樂":"開啟冒險音樂";ab.setAttribute("aria-label",ab.title)}
 function renderLogbook(){
   const r=rec();const done=doneOf(r),stars=starsOf(r);const nxt=nextLevelId(r);
-  const who=r?`<div class="who"><button type="button" class="who-av" data-act="gearOpen" aria-label="打開裝備櫃">${avatarHTML(r.job,"bust")}</button><div style="min-width:0"><div class="who-name">${esc(r.name)}</div><div class="who-meta"><span class="ver-chip">${esc(VER.label)}</span>${esc(JOBS[r.job]?.name||"")}<br>${esc(r.cls)} 班　${esc(r.seat)} 號</div></div><button data-act="switch" class="switchBook">換課本</button></div>`
+  const who=r?`<div class="who"><button type="button" class="who-av" data-act="gearOpen" aria-label="打開裝備櫃">${avatarHTML(r.job,"bust")}</button><div style="min-width:0"><div class="who-name">${esc(r.name)}</div><div class="who-meta"><span class="ver-chip">${esc(VER.label)}</span>${esc(JOBS[r.job]?.name||"")}<br>${esc(FAMILY?"家長親子區":`${r.cls} 班　${r.seat} 號`)}</div></div><button data-act="switch" class="switchBook">換課本</button></div>`
     :`<div class="who">${bearHTML("idleB")}<div><div class="who-name">還沒有冒險者</div><div class="who-meta">建立角色後就能開始收集郵票。</div></div></div><button class="btn btn-primary" data-act="setup">建立冒險者</button>`;
   const z=S.zone;const zone=ZONES[z];
   const rows=LEVELS.filter(l=>l.z===z).map(l=>{const v=r&&r.levels[l.id];const isNext=l.id===nxt;const cls=v?"done":isNext?"next":"";const state=v?`★ ${v.best}\/${l.q.length}`:isNext?"下一站":"可前往";
@@ -12999,11 +13005,11 @@ function renderLogbook(){
     <div class="zone-head z${z}"><div class="eyebrow">${esc(zone.unit)}</div><h3>${esc(zone.name)}・${esc(zone.title)}</h3></div>
     <ul class="lv-list">${rows}</ul>
     ${cta}
-    ${r?Arena.entry():""}
-    <nav class="supply" aria-label="冒險道具">
+    ${r&&!FAMILY?Arena.entry():""}
+    <nav class="supply${FAMILY?" two":""}" aria-label="冒險道具">
       <button data-act="album" aria-label="郵票收藏冊 ${done}/18"><img src="./art/book.webp" alt="">郵票冊</button>
       <button data-act="gearOpen" aria-label="裝備櫃 ${r?gearOwned(r).length:0}/24"><img src="./art/bag.webp" alt="">裝備櫃</button>
-      <button data-act="board">${TROPHY}排行榜</button>
+      ${FAMILY?"":`<button data-act="board">${TROPHY}排行榜</button>`}
     </nav>
     `;
   Expedition.sync()
@@ -13029,6 +13035,21 @@ function renderVerPick(){
   const V=verOf(VP.pub,VP.sem,VP.subj);$("#verUnits").innerHTML=V?V.zones.map(z=>`<span>${esc(z.unit.replace(/^第|單元$/g,""))}｜${esc(z.title)}</span>`).join(""):`<span>${VP.subj?(VP.sem?"再選你的課本版本":"再選你的年級，就會看到這個年級的四個單元"):"選好科目和年級後，這裡會列出四個單元"}</span>`}
 let pickedLook="g";
 function renderJobs(){$("#jobs").innerHTML=HERO_KEYS.map(k=>{const j=JOBS[k];return `<button type="button" class="job ${j.z}" data-act="job" data-job="${k}" aria-pressed="${pickedJob===k}">${avatarHTML(k,"full")}<div><b>${esc(j.name)}</b><span>${esc(j.desc)}</span></div></button>`}).join("")}
+/* 家長親子區：同一個暱稱沿用同一份進度；新的暱稱另外保存（兄弟姊妹各自一份） */
+function familySeat(nm){let max=0;for(const p of Object.values(STORE.profiles||{})){if(!p||p.cls!=="HOME")continue;const n=Number(p.seat)||0;if(p.name===nm)return n;max=Math.max(max,n)}return Math.min(99,max+1)}
+function familyStart(PV,name){
+  const err=$("#setupErr");if(!pickedJob){err.textContent="請選一位探險隊員。";return}
+  const nm=name||"小小探險家",seat=familySeat(nm),key=keyOf(PV.id,"HOME",seat);
+  const r=STORE.profiles[key]||newRecord(PV.id,"HOME",seat,nm,pickedJob);r.name=nm;r.job=pickedJob;r.updatedAt=Date.now();STORE.profiles[key]=r;
+  STORE.current=key;STORE.lastVer=PV.id;gearShare(rec());saveLocal();switchVersion(PV.id);
+  const nx=nextLevelId(rec())||"L01";S.zone=LV[nx].z;closeLayer("setup");renderAll();setStatus("home");
+  if(W3.on){CAM.tw=null;setCam(homeCam())}
+  toast(`歡迎，${nm}！${PV.label}的冒險從第 ${LV[nx].i+1} 關出發。`);
+}
+if(FAMILY){const lb=document.querySelector('label[for="fName"]');if(lb)lb.textContent="冒險者暱稱（可以不填）";$("#fName").placeholder="例如：小樹";
+  $("#saveHint").textContent="家長親子區不用登入，進度只存在這台裝置，不會傳給學校老師。兄弟姊妹用不同的暱稱，就會各自保存進度。";
+  const sc=document.querySelector(".welcome-school");if(sc)sc.append("・家長親子區")}
+{const zl=document.getElementById("zoneLink");if(zl){zl.href=zoneHref(FAMILY?"":"family");zl.target=zoneTarget();zl.querySelector("span").textContent=FAMILY?"老師、學生請由此進入":"家長親子區（免登入）"}}
 function openSetup(pre){
   const r=rec();pickedJob=r?r.job:null;if(r)pickedLook=/G$/.test(r.job)?"g":"b";{const V0=pre&&VERSIONS[pre]?VERSIONS[pre]:r?VERSIONS[r.ver]:VERSIONS[STORE.lastVer];VP={subj:V0?V0.subj:null,pub:V0?V0.pub:null,sem:V0?V0.sem:null}}
   $("#fName").value=r?r.name:"";$("#fCls").value=r?r.cls:"";$("#fSeat").value=r?r.seat:"";$("#setupErr").textContent="";
@@ -13038,6 +13059,7 @@ $("#setupForm").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("#setupErr");err.textContent="";
   const name=$("#fName").value.trim();const cls=$("#fCls").value.trim().toUpperCase();const seatN=parseInt($("#fSeat").value,10);
   const PV=verOf(VP.pub,VP.sem,VP.subj);if(!PV){err.textContent="請先選擇科目和年級。";return}
+  if(FAMILY){familyStart(PV,name);return}
   if(!name){err.textContent="請輸入冒險者姓名。";$("#fName").focus();return}
   if(!/^[A-Z0-9-]{1,12}$/.test(cls)){err.textContent="班級代碼只能用英文字母、數字或「-」，例如 601。";$("#fCls").focus();return}
   if(!/^\d{1,2}$/.test($("#fSeat").value.trim())||!(seatN>=1&&seatN<=99)){err.textContent="座號請輸入 1 到 99 的數字。";$("#fSeat").focus();return}
@@ -13176,7 +13198,7 @@ function openCert(){
     <div class="cert"><div class="eyebrow">${subjInfo(VER.subj).en} Adventure・Certificate</div><h2 id="certTitle">島嶼小公民探險隊　通關證書</h2>
       <div class="cert-figs">${avatarHTML(r.job,"cheer")}<div><p>恭喜冒險者</p><div class="name">${esc(r.name)}</div></div>${bearHTML("cheer")}</div>
       <p>${esc(VER.cert.join(""))}</p>
-      <div class="facts"><span>隊員：<b>${esc(JOBS[r.job]?.name||"")}</b></span><span>課本：<b>${esc(VER.label)}</b></span><span>班級座號：<b>${esc(r.cls)} 班 ${esc(r.seat)} 號</b></span><span>獲得星星：<b>${starsOf(r)}</b> / ${TOTAL_Q}</span><span>完成日期：<b>民國 ${esc(date)}</b></span></div>
+      <div class="facts"><span>隊員：<b>${esc(JOBS[r.job]?.name||"")}</b></span><span>課本：<b>${esc(VER.label)}</b></span><span>${FAMILY?"冒險地點":"班級座號"}：<b>${esc(seatText(r))}</b></span><span>獲得星星：<b>${starsOf(r)}</b> / ${TOTAL_Q}</span><span>完成日期：<b>民國 ${esc(date)}</b></span></div>
       <div class="mini" aria-hidden="true">${LEVELS.map(l=>`<i class="z${l.z}"></i>`).join("")}</div>
       ${r.bonus.done?`<p style="font-weight:700;color:var(--chop)">★ 隱藏挑戰「${esc(BONUS.title)}」達成</p>`:""}
       <p class="motto">${subjInfo(VER.subj).motto}</p>
@@ -13203,7 +13225,7 @@ async function downloadCert(){
   if(PCANVAS.bear)g.drawImage(PCANVAS.bear.cheer,W-450,250,300,300);
   g.fillStyle=ink;g.font=`28px ${body}`;g.fillText(VER.cert[0],W/2,590);g.fillText(VER.cert[1],W/2,634);
   const date=rocDate(Math.max(...Object.values(r.levels).map(v=>v.at||0)));
-  g.font=`700 27px ${body}`;g.fillText(`隊員：${JOBS[r.job]?.name||""}　　${r.cls} 班 ${r.seat} 號　　星星：${starsOf(r)} / ${TOTAL_Q}　　完成日期：民國 ${date}`,W/2,705);
+  g.font=`700 27px ${body}`;g.fillText(`隊員：${JOBS[r.job]?.name||""}　　${seatText(r)}　　星星：${starsOf(r)} / ${TOTAL_Q}　　完成日期：民國 ${date}`,W/2,705);
   const sw=34,sh=46,gap=10,tot=18*sw+17*gap;let sx=(W-tot)/2;LEVELS.forEach(l=>{g.fillStyle=zc[l.z];g.fillRect(sx,745,sw,sh);sx+=sw+gap});
   if(r.bonus.done){g.fillStyle=chop;g.font=`700 28px ${body}`;g.fillText(`★ 隱藏挑戰「${BONUS.title}」達成`,W/2,850)}
   g.fillStyle="#4A5E67";g.font=`28px ${disp}`;g.fillText(subjInfo(VER.subj).motto,W/2,915);
@@ -13225,6 +13247,7 @@ function openCode(){
   openLayer("code");
 }
 function openSyncInfo(){
+  if(FAMILY){$("#syncSheet").innerHTML=`<button class="btn btn-ghost btn-icon btn-sm sheet-close" data-act="close" data-layer="sync" aria-label="關閉">✕</button><h2 id="syncTitle" style="font-size:26px">家長親子區</h2><p>家長親子區不用登入，闖關進度只存在這台裝置的瀏覽器，不會傳給學校老師。換一台裝置，或清除瀏覽器的網站資料，進度就會從頭開始。</p><p>兄弟姊妹可以在「換角色／換版本」輸入不同的暱稱，各自保存進度。</p><div class="actions"><button class="btn btn-primary" data-act="close" data-layer="sync">知道了</button></div>`;openLayer("sync");return}
   const s=S.status;const r=rec();
   const txt=S.detail||({none:"建立冒險者後，完成每一關都會自動儲存。",checking:"正在讀取雲端進度。",synced:"你的進度已經同步，老師可以在教師後台看到你完成的關卡與星星。換裝置時，選同一本課本，輸入同樣的班級代碼、座號和姓名，就能接著玩。",local:"還有進度存在這個瀏覽器，連線後會再同步。",error:"目前無法同步，請確認網路連線。",syncing:"正在儲存。請稍候再離開。"}[s]);
   $("#syncSheet").innerHTML=`<button class="btn btn-ghost btn-icon btn-sm sheet-close" data-act="close" data-layer="sync" aria-label="關閉">✕</button><h2 id="syncTitle" style="font-size:26px">同步狀態：${esc($("#syncText").textContent)}</h2><p>${esc(txt)}</p>
@@ -13244,7 +13267,7 @@ function tErr(e){const m=String(e&&e.message||e||"");if(/AUTH/.test(m)){teacherL
 async function loadTeacher(quiet){
   if(!T.token)return;T.busy=true;if(!quiet)renderTeacher();
   try{const d=await gs("apiTeacherData",T.token);
-    T.records=d.records||[];T.me=d.me||{role:"admin"};T.accounts=d.accounts||[];T.classes=(d.classes||[]).map(c=>({id:c.code,data:{label:c.label,owner:c.owner||""}}));T.settings=d.settings||{};S.settings=T.settings;if(tAdmin())S.classes=T.classes.map(c=>c.id);T.sheetUrl=d.sheetUrl||"";T.loaded=true;T.err="";T.at=Date.now()}
+    T.records=d.records||[];T.me=d.me||{role:"admin"};T.accounts=d.accounts||[];T.classes=(d.classes||[]).map(c=>({id:c.code,data:{label:c.label,owner:c.owner||""}}));T.settings=d.settings||{};S.settings=T.settings;if(tAdmin())S.classes=T.classes.map(c=>c.id);T.sheetUrl=d.sheetUrl||"";T.visits=d.visits||null;T.loaded=true;T.err="";T.at=Date.now()}
   catch(e){T.busy=false;tErr(e);return}
   T.busy=false;renderTeacher();
 }
@@ -13299,7 +13322,7 @@ function renderTeacherInner(){
     ${T.sheetUrl?`<a class="btn btn-quiet btn-sm" href="${esc(T.sheetUrl)}" target="_blank" rel="noopener">開啟試算表</a>`:""}
     <button class="btn btn-quiet btn-sm" data-act="csv">匯出 CSV</button><button class="btn btn-ghost btn-sm" data-act="t-logout">登出</button>`;
   el.innerHTML=`${head(extra)}
-    ${tWho()}${T.at?`<p class="muted" style="font-size:13px;margin-top:-8px">成績儲存在 Google 試算表，每 30 秒自動更新。上次更新 ${fmtTime(T.at)}</p>`:""}
+    ${tWho()}${tVisits()}${T.at?`<p class="muted" style="font-size:13px;margin-top:-8px">成績儲存在 Google 試算表，每 30 秒自動更新。上次更新 ${fmtTime(T.at)}</p>`:""}
     <div class="stats"><div class="stat"><b class="num">${n}</b><span>學生人數</span></div><div class="stat"><b class="num">${avgDone.toFixed(1)}</b><span>平均完成關數 / 18</span></div><div class="stat"><b class="num">${pct(avgRate)}</b><span>平均首次答對率</span></div><div class="stat"><b class="num">${finished}</b><span>完成全部 18 關</span></div></div>
     <div class="tabs" role="tablist">${tabs}</div>${T.msg?`<p class="note" role="status">${esc(T.msg)}</p>`:""}${body}`;
 }
@@ -13350,9 +13373,12 @@ function tClasses(all){
         <li>作答會依課本版本寫進你的 Google 試算表（例如「進度-康軒三上」工作表），這個後台每 30 秒自動更新。學生看不到彼此的成績。</li>
         <li>網路不穩或同步失敗的學生，可以在選單按「成績回報碼」交給你，再到「匯入回報碼」貼上。</li>
       </ol>
+      <p class="note"><b>家長親子區</b>（不用登入，成績不會寫進試算表，但會算進使用人次）：在網址後面加上 <b>?page=family</b><br><span class="row"><code style="overflow-wrap:anywhere">${esc(shareLinks().family)}</code><button class="btn btn-quiet btn-sm" data-act="tcopy" data-v="${esc(shareLinks().family)}">複製網址</button></span></p>
       <p class="note">教師後台的直接網址：在網頁應用程式網址後面加上 <b>?page=teacher</b><br><code style="overflow-wrap:anywhere">${esc(shareLinks().teacher)}</code><br>修改程式後，請到「部署 → 管理部署作業 → 編輯 → 新版本」，網址就不會改變。</p>
     </section></div>`;
 }
+function tVisits(){const v=T.visits;if(!v||!(v.total>0))return "";const f=Math.min(v.total,v.family||0),n=x=>Number(x).toLocaleString("zh-TW");
+  return `<p class="t-who t-visits">${ICONS.people||""}<span>累計使用人次：<b>${n(v.total)}</b>（教師學生區 ${n(v.total-f)}・家長親子區 ${n(f)}）</span></p>`}
 function tAdmin(){return !T.me||T.me.role==="admin"}
 function lastAcct(){try{return localStorage.getItem("jiande-teacher-acct")||""}catch(e){return ""}}
 function tWho(){if(!T.me)return "";const n=T.classes.length;
