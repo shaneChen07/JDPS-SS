@@ -11418,7 +11418,7 @@ function focusLayer(){
 }
 function openLayer(id){const el=$("#"+id);if(!el)return;if(el.hidden){el.hidden=false;openStack.push(id)}focusLayer();document.body.classList.add("modal-open");$("#menu").open=false;
   requestAnimationFrame(()=>{const f=el.querySelector("[data-autofocus]")||el.querySelector("h1,h2");if(f){if(!f.hasAttribute("tabindex"))f.setAttribute("tabindex","-1");f.focus({preventScroll:true})}el.scrollTop=0})}
-function closeLayer(id){const el=$("#"+id);if(!el||el.hidden)return;el.hidden=true;if(id==="travel"){$("#myPass").textContent="";$("#travelKey").value="";}if(id==="proj")projClosed();if(id==="board")boardClosed();if(id==="arena")Arena.closed();const i=openStack.lastIndexOf(id);if(i>=0)openStack.splice(i,1);focusLayer();if(!openStack.length){document.body.classList.remove("modal-open");W3.dirty=true}if(id==="teacher"){try{clearInterval(T.timer)}catch(e){}}}
+function closeLayer(id){const el=$("#"+id);if(!el||el.hidden)return;el.hidden=true;if(id==="travel"){$("#myPass").textContent="";$("#travelKey").value="";}if(id==="proj")projClosed();if(id==="board")boardClosed();if(id==="arena")Arena.closed();if(id==="teaser")teaserClosed();const i=openStack.lastIndexOf(id);if(i>=0)openStack.splice(i,1);focusLayer();if(!openStack.length){document.body.classList.remove("modal-open");W3.dirty=true}if(id==="teacher"){try{clearInterval(T.timer)}catch(e){}}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&openStack.length){const top=openStack[openStack.length-1];if(top==="invite"&&!rec())return;closeLayer(top);if(top==="setup"&&!rec())openLayer("invite")}});
 
  
@@ -13050,6 +13050,15 @@ if(FAMILY){const lb=document.querySelector('label[for="fName"]');if(lb)lb.textCo
   $("#saveHint").textContent="家長親子區不用登入，進度只存在這台裝置，不會傳給學校老師。兄弟姊妹用不同的暱稱，就會各自保存進度。";
   const sc=document.querySelector(".welcome-school");if(sc)sc.append("・家長親子區")}
 {const zl=document.getElementById("zoneLink");if(zl){zl.href=zoneHref(FAMILY?"":"family");zl.target=zoneTarget();zl.querySelector("span").textContent=FAMILY?"老師、學生請由此進入":"家長親子區（免登入）"}}
+/* 新島嶼預告影片：預設用 GitHub Pages 上的檔案（Apps Script 版放不下影片） */
+const TEASER=(()=>{let t=null;try{t=GASIsland.teaser&&GASIsland.teaser()}catch(e){}const b="https://shanechen07.github.io/JDPS-SS/video/";return t||{src:b+"asia-trailer.mp4",poster:b+"asia-poster.webp",thumb:b+"asia-thumb.webp"}})();
+{const im=document.getElementById("teaserThumb"),card=document.getElementById("teaserCard");if(im&&card){im.onload=()=>{card.hidden=false};im.onerror=()=>{card.hidden=true};im.src=TEASER.thumb}}
+let teaserMusic=false;
+function openTeaser(){const v=$("#teaserVideo");if(!v)return;if(!v.getAttribute("src")){v.poster=TEASER.poster;v.src=TEASER.src}
+  teaserMusic=!!STORE.music;if(teaserMusic&&ACT.music)ACT.music();
+  $("#teaserMsg").hidden=true;v.onerror=()=>{const m=$("#teaserMsg");m.textContent="影片暫時無法播放，請確認網路連線後再試一次。";m.hidden=false};
+  openLayer("teaser");try{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+function teaserClosed(){const v=$("#teaserVideo");if(v)v.pause();if(teaserMusic&&!STORE.music&&ACT.music)ACT.music();teaserMusic=false}
 function openSetup(pre){
   const r=rec();pickedJob=r?r.job:null;if(r)pickedLook=/G$/.test(r.job)?"g":"b";{const V0=pre&&VERSIONS[pre]?VERSIONS[pre]:r?VERSIONS[r.ver]:VERSIONS[STORE.lastVer];VP={subj:V0?V0.subj:null,pub:V0?V0.pub:null,sem:V0?V0.sem:null}}
   $("#fName").value=r?r.name:"";$("#fCls").value=r?r.cls:"";$("#fSeat").value=r?r.seat:"";$("#setupErr").textContent="";
@@ -13577,6 +13586,7 @@ const ACT={
   code(){closeLayer("sync");openCode()},
   "copy-code"(){const box=$("#codeBox");const msg=$("#codeMsg");Promise.resolve().then(()=>navigator.clipboard.writeText(box.value)).then(()=>{msg.textContent="已複製！貼給老師就完成了。"},()=>{box.focus();box.select();msg.textContent="已選取代碼，請長按或按 Ctrl＋C 複製。"})},
   "sync-info"(){openSyncInfo()},
+  teaser(){openTeaser()},
   resync(){closeLayer("sync");restoreRemote()},
   help(){openLayer("help")},
   credits(){openLayer("credits")},
