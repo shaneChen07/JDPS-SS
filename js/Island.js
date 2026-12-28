@@ -11289,6 +11289,7 @@ function combine(local,remote){
 }
 function takeRecords(data){
  if(data.forge)Arena.take(data.forge)
+ if(Stats.pending())setTimeout(()=>Stats.claim(),800)
  const list=data.profiles||[]
  for(const r of list){
   if(!VERSIONS[r.ver])continue
@@ -11541,7 +11542,29 @@ function heroBase(K,C,o){
   return{aL,aR,H,skin};
 }
 function upright(g){g.userData.up=true;return g}
+/* Blender 模型的探險隊員；模型資料讀不到時改用下面的舊版程式模型 */
 function makeKid(job,pose,eq){
+  job=heroKey(job);eq=eq||{};
+  if(!JDM.has("hero_"+job))return makeKidOld(job,pose,eq);
+  const B=JDM.build("hero_"+job),n=B.nodes,K=B.root,C=HEROC[job],cheer=pose==="cheer";
+  const G=id=>{const it=GEAR_BY[id];return it&&it.job===job?it:null};
+  const gH=G(eq.head),gA=G(eq.hand),gB=G(eq.back),gP=G(eq.pet);
+  const drop=o=>{if(o&&o.parent)o.parent.remove(o)};
+  if(gH)drop(n.hatDefault);if(gA)drop(n.handDefault);drop(cheer?n.mouthIdle:n.mouthCheer);
+  const ctx={K,C,job,J:job,girl:C.girl,anims:[],H:n.head,aL:n.armL,aR:n.armR,grip:n.grip};
+  for(const o of [n.head,n.armL,n.armR,n.grip,n.eyeL,n.eyeR])if(o)o.userData.keep=true;
+  if(n.grip)n.grip.userData.up=true;
+  JDM.animate(B,ctx.anims);
+  const eyes=[n.eyeL,n.eyeR].filter(Boolean);
+  ctx.anims.push(t=>{const c=(t+1.9)%4.8,open=.07+.93*Math.min(1,Math.abs(c-2.6)/.094);for(const e of eyes)e.scale.y=open});
+  for(const it of [gH,gA,gB,gP])if(it)Workshop.build(it,ctx);
+  const aL=ctx.aL,aR=ctx.aR;
+  if(cheer){aL.rotation.z=-2.5;aR.rotation.z=2.5}else{aL.rotation.z=-.2;aL.rotation.x=.05;aR.rotation.z=.22;aR.rotation.x=-.3}
+  aR.children.forEach(c=>{if(c.userData.up)c.rotation.set(-aR.rotation.x,0,-aR.rotation.z)});
+  K.userData={aL,aR,H:ctx.H,job,anims:ctx.anims,armX:aR.rotation.x,armZ:aR.rotation.z};
+  return K;
+}
+function makeKidOld(job,pose,eq){
   job=heroKey(job);const C=HEROC[job];const K=new THREE.Group();eq=eq||{};const cheer=pose==="cheer";
   const G=id=>{const it=GEAR_BY[id];return it&&it.job===job?it:null};
   const gH=G(eq.head),gA=G(eq.hand),gB=G(eq.back),gP=G(eq.pet);
@@ -12580,7 +12603,7 @@ function mergeStatic(group){
     const m=o.material;if(Array.isArray(m)||m.map||m.transparent||m.metalness>.01||(m.emissive&&m.emissive.getHex()!==0)||m.side===THREE.DoubleSide)return;
     const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
-    const n=g.attributes.position.count,col=new Float32Array(n*3);for(let i=0;i<n;i++){col[i*3]=m.color.r;col[i*3+1]=m.color.g;col[i*3+2]=m.color.b}
+    const n=g.attributes.position.count,col=new Float32Array(n*3),vc=m.vertexColors&&g.attributes.color;for(let i=0;i<n;i++){const k=vc?vc.getX(i):1;col[i*3]=m.color.r*k;col[i*3+1]=m.color.g*k;col[i*3+2]=m.color.b*k}
     const key=(m.flatShading?"f":"s")+Math.round(m.roughness*5);
     let b=buckets.get(key);if(!b){b={pos:[],nor:[],col:[],flat:m.flatShading,rough:Math.round(m.roughness*5)/5};buckets.set(key,b)}
     b.pos.push(g.attributes.position.array);b.nor.push(g.attributes.normal.array);b.col.push(col);drop.push(o);
@@ -13712,13 +13735,13 @@ function gearMergeFE(a,b){a=a&&typeof a==="object"?migGear(clone(a)):{};b=b&&typ
 function gearShare(r){if(!r)return;const all=[r,...Object.values(STORE.profiles||{}).filter(p=>p&&p!==r&&p.cls===r.cls&&String(p.seat)===String(r.seat))];
   let U=null;for(const p of all)U=U?gearMergeFE(U,gearOf(p)):clone(gearOf(p));for(const p of all)p.gear=clone(U)}
 function gearPool(r){const g=gearOf(r),J=gBase(r.job);const mine=GEAR.filter(x=>x.job===J&&!g.own[x.id]);return mine.length?mine:GEAR.filter(x=>!g.own[x.id])}
-function gearPick(pool){let tot=0;for(const x of pool)tot+=GEAR_RAR[x.r].w;let t=Math.random()*tot;for(const x of pool){t-=GEAR_RAR[x.r].w;if(t<=0)return x}return pool[pool.length-1]}
+function gearPick(pool,boost){const w=x=>GEAR_RAR[x.r].w*(x.r==="N"?1:boost||1);let tot=0;for(const x of pool)tot+=w(x);let t=Math.random()*tot;for(const x of pool){t-=w(x);if(t<=0)return x}return pool[pool.length-1]}
 function gearRoll(kind,mult){const r=rec();if(!r)return null;const pool=gearPool(r);if(!pool.length)return null;const g=gearOf(r);
-  let ch=kind==="chest"?1:(GEAR_CFG[kind]||0)*(mult||1);
+  let ch=kind==="chest"?1:(GEAR_CFG[kind]||0)*(mult||1)*Stats.dropMult(r);
   if(kind!=="chest"&&kind!=="daily"){g.p=(+g.p||0)+1;if(g.p>=GEAR_CFG.pity)ch=1}
   if(typeof window.GEAR_FORCE==="number")ch=window.GEAR_FORCE;
   if(Math.random()>=ch){saveLocal();return null}
-  const it=gearPick(pool);g.own[it.id]=Date.now();g.p=0;g.t=Date.now();GEAR_NEW.push(it.id);r.updatedAt=Date.now();gearShare(r);saveLocal();queueSync();gearThumbsFor([it.id]);return it}
+  const it=gearPick(pool,Stats.rareBoost(r));g.own[it.id]=Date.now();g.p=0;g.t=Date.now();GEAR_NEW.push(it.id);r.updatedAt=Date.now();gearShare(r);saveLocal();queueSync();gearThumbsFor([it.id]);return it}
 function gearEquip(id){const r=rec();if(!r)return;const it=GEAR_BY[id],g=gearOf(r);if(!it||!g.own[id])return;const J=gBase(r.job);
   if(it.job!==J){toast(`要換成「${GEAR_JOB[it.job]}」才能穿上這件裝備。`);return}
   const e=g.eq[J]=g.eq[J]||{};const on=e[it.slot]===id;if(on)delete e[it.slot];else e[it.slot]=id;g.t=Date.now();r.updatedAt=Date.now();gearShare(r);saveLocal();queueSync();
@@ -13735,31 +13758,32 @@ function gearShooter(SZ){if(!window.THREE)return null;let r;try{r=HAS3D?new THRE
     done(){try{r.dispose();r.forceContextLoss()}catch(e){}}}}
 const toURL=c=>new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):null),"image/png"));
 const GTH={},GTQ=new Set();let gthRun=false;
+const gtk=id=>id+"@"+(typeof Arena!=="undefined"?Arena.level(id):1);
  
-function gearThumbsFor(ids){for(const id of ids)if(GEAR_BY[id]&&!GTH[id])GTQ.add(id);if(!gthRun&&GTQ.size)gthPump()}
+function gearThumbsFor(ids){for(const id of ids)if(GEAR_BY[id]&&!GTH[gtk(id)])GTQ.add(id);if(!gthRun&&GTQ.size)gthPump()}
 async function gthPump(){gthRun=true;await sleep(30);const S2=gearShooter(192);if(!S2){GTQ.clear();gthRun=false;return}
   try{while(GTQ.size){const id=GTQ.values().next().value;GTQ.delete(id);const it=GEAR_BY[id];
       const K=new THREE.Group(),H=new THREE.Group(),aL=new THREE.Group(),aR=new THREE.Group();H.position.set(0,1.42,0);aL.position.set(-.255,.97,0);aR.position.set(.255,.97,0);K.add(H,aL,aR);
       Workshop.build(it,{K,H,aL,aR,C:HEROC[it.job],girl:HEROC[it.job].girl,J:it.job,job:it.job,anims:[],thumb:true});
-      const cv=S2.fit(K,{head:-.45,hand:-.55,back:Math.PI-.45,pet:it.id==="mg8"?-.9:.55}[it.slot],it.slot==="head"?.55:it.slot==="hand"?.5:.26);GTH[id]=await toURL(cv);gearThumbSwap();await sleep(25)}}catch(e){}
+      const cv=S2.fit(K,{head:-.45,hand:-.55,back:Math.PI-.45,pet:it.id==="mg8"?-.9:.55}[it.slot],it.slot==="head"?.55:it.slot==="hand"?.5:.26);GTH[gtk(id)]=await toURL(cv);gearThumbSwap();await sleep(25)}}catch(e){}
   S2.done();gthRun=false}
 function gearThumbs(){gearThumbsFor(GEAR.map(x=>x.id));return new Promise(res=>{const t=setInterval(()=>{if(!gthRun&&!GTQ.size){clearInterval(t);res(Object.keys(GTH).length>0)}},80)})}
-function gearThumb(it,cls){const src=GTH[it.id];return src?`<img class="g-thumb ${cls||""}" src="${src}" alt="" draggable="false">`:`<span class="g-thumb g-ico ${cls||""}" data-gid="${it.id}">${GEAR_ICO[it.slot]}</span>`}
-function gearThumbSwap(){document.querySelectorAll(".g-ico[data-gid]").forEach(el=>{const src=GTH[el.dataset.gid];if(!src)return;const im=document.createElement("img");im.className=el.className.replace("g-ico","").trim();im.src=src;im.alt="";im.draggable=false;el.replaceWith(im)})}
+function gearThumb(it,cls){const src=GTH[gtk(it.id)];return src?`<img class="g-thumb ${cls||""}" src="${src}" alt="" draggable="false">`:`<span class="g-thumb g-ico ${cls||""}" data-gid="${it.id}">${GEAR_ICO[it.slot]}</span>`}
+function gearThumbSwap(){document.querySelectorAll(".g-ico[data-gid]").forEach(el=>{const src=GTH[gtk(el.dataset.gid)];if(!src)return;const im=document.createElement("img");im.className=el.className.replace("g-ico","").trim();im.src=src;im.alt="";im.draggable=false;el.replaceWith(im)})}
 
 function gearMini(it,lead){const r=rec();const mine=r&&gBase(r.job)===it.job;const on=mine&&myEq(r)[it.slot]===it.id;const R=GEAR_RAR[it.r];
-  return `<div class="g-mini r${it.r}" style="--rc:${R.c}"><div class="g-mini-art">${gearThumb(it)}</div><div class="g-mini-txt"><small>${esc(lead)}</small><b>${esc(it.name)}</b><span class="g-chip">${R.name}・${GEAR_SLOTS[it.slot]}・${GEAR_JOB[it.job]}</span>${mine?"":`<span class="g-note">換成「${GEAR_JOB[it.job]}」就能穿上</span>`}</div>
+  return `<div class="g-mini r${it.r}" style="--rc:${R.c}"><div class="g-mini-art">${gearThumb(it)}</div><div class="g-mini-txt"><small>${esc(lead)}</small><b>${esc(it.name)}</b><span class="g-chip">${R.name}・${GEAR_SLOTS[it.slot]}・${GEAR_JOB[it.job]}</span><span class="g-pstat">${Stats.itemLine(it,true)}</span>${mine?"":`<span class="g-note">換成「${GEAR_JOB[it.job]}」就能穿上</span>`}</div>
     <div class="g-mini-act">${mine?(on?`<span class="g-on">✓ 已穿上</span>`:`<button class="btn btn-primary btn-sm" data-act="gearEquip" data-id="${it.id}">穿上看看</button>`):""}<button class="link" data-act="gearOpen">打開裝備櫃</button></div></div>`}
 function gearStripHTML(idx){const d=(P&&P.drops||[]).find(x=>x.at===idx);return d?gearMini(d.it,"答對了！黑熊嚮導在路邊撿到一件裝備："):""}
 function gearDoneHTML(){const ds=(P&&P.drops||[]);return ds.length?`<div class="g-done">${ds.map(d=>gearMini(d.it,d.at==="done"?"闖關獎勵：你得到一件新裝備！":"這一關撿到的裝備：")).join("")}</div>`:""}
-function openGear(){const r=rec();if(!r){toast("先建立角色，再查看裝備櫃。");return}Workshop.start(r);openLayer("gear");Expedition.scheduleRig()}
+function openGear(){const r=rec();if(!r){toast("先建立角色，再查看裝備櫃。");return}Workshop.start(r);Stats.claim();openLayer("gear");Expedition.scheduleRig()}
 function renderGear(){Workshop.render()}
 let popT=null;
 function gearPop(it,lead){const el=$("#gearPop");el._it=it;el._lead=lead;gearPopFill();el.hidden=false;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");Sound.sfx("gear");clearTimeout(popT);popT=setTimeout(()=>{el.hidden=true},14000);gearThumbsFor([it.id])}
 function gearPopFill(){const el=$("#gearPop");el.innerHTML=`<button type="button" class="btn btn-ghost btn-icon btn-sm g-pop-x" data-act="gearPopX" aria-label="關閉">✕</button>${gearMini(el._it,el._lead)}`}
  
 const CH={on:false,t0:0,next:0,i:-1,mesh:null,ver:null};
-function chestSched(first){CH.next=Date.now()+(first?20e3+Math.random()*15e3:110e3+Math.random()*190e3)}
+function chestSched(first){CH.next=Date.now()+(first?20e3+Math.random()*15e3:(110e3+Math.random()*190e3)*Stats.chestGap(rec()))}
 function makeChest(){return Isles.treasure()}
 function chestPlace(){Isles.place()}
 function chestShow(){Isles.drop()}
@@ -13768,7 +13792,7 @@ function chestOpen(){Isles.open()}
 function chestTick(){const r=rec();if(!r)return;const now=Date.now();
   if(CH.on){if(CH.opening)return;if(CH.ver!==VER.id){chestHide();return}if(now-CH.t0>GEAR_CFG.chestLife){chestHide();if(!openStack.length)toast("神秘寶箱漂走了……下次要快一點喔！")}else chestPlace();return}
   if(document.hidden||openStack.length||now<CH.next||!W3.on)return;
-  const g=gearOf(r),d=dayKey();if(g.cd!==d){g.cd=d;g.cn=0;saveLocal()}if((+g.cn||0)>=GEAR_CFG.chestMax||!gearPool(r).length){chestSched();return}
+  const g=gearOf(r),d=dayKey();if(g.cd!==d){g.cd=d;g.cn=0;saveLocal()}if((+g.cn||0)>=Stats.chestMax(r)||(!gearPool(r).length&&Stats.stonesLeft()<=0)){chestSched();return}
   chestShow()}
 function gearDaily(){const r=rec();if(!r)return;const g=gearOf(r),d=dayKey();if(g.gd===d)return;g.gd=d;gearShare(r);saveLocal();const it=gearRoll("daily");
   if(it){const show=()=>{if(openStack.length){setTimeout(show,2500);return}gearPop(it,"今天的見面禮：黑熊嚮導送你一件裝備！")};setTimeout(show,2500)}}

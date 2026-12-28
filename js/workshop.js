@@ -2,6 +2,16 @@
 const Workshop=(()=>{
  let pick='',mode='hero'
  function build(it,ctx){
+  if(JDM.has("item_"+it.id)){
+   const lv=typeof Arena!=="undefined"?Arena.level(it.id):1,B=JDM.build("item_"+it.id,{level:lv})
+   let host=it.slot==="head"?ctx.H:it.slot==="hand"?ctx.grip:ctx.K
+   if(!host){host=upright(keep(new THREE.Group()));host.position.set(0,-.45,.05);ctx.aR.add(host)}
+   host.add(B.root);JDM.animate(B,ctx.anims)
+   return
+  }
+  buildOld(it,ctx)
+ }
+ function buildOld(it,ctx){
   const base=it.slot==='head'?ctx.H:it.slot==='hand'?ctx.aR:ctx.K
   const first=base.children.length
   GEAR3D[it.id](ctx)
@@ -142,7 +152,7 @@ const Workshop=(()=>{
     <div class="gear-orbit" id="rotateHero"><button data-act="lookHero" aria-label="旋轉模型">↻ 旋轉</button><button data-act="resetHero">回正</button></div>
     <div class="cab-switch"><button data-act="gearView" data-mode="hero" aria-pressed="${mode==='hero'}">角色試穿</button><button data-act="gearView" data-mode="kit" aria-pressed="${mode==='kit'}" ${!item?'disabled':''}>單看道具</button></div></div>
     <div class="cab-body"><div class="cab-items">${inventory.map(it=>`<button data-act="gearInspect" data-id="${it.id}" style="--rar:${GEAR_RAR[it.r].c}" aria-pressed="${pick===it.id}">${gearThumb(it)}<b>${it.name}</b><small>${own[it.id]&&typeof Arena!=='undefined'?(isWorn(it)?'穿戴 ':'')+'Lv.'+Arena.level(it.id):own[it.id]?'已取得':GEAR_RAR[it.r].name}</small></button>`).join('')}</div>
-     <div class="kit-notes" aria-live="polite">${item?`<h3>${item.name}<small>${GEAR_RAR[item.r].name}・${GEAR_SLOTS[item.slot]}</small></h3><p>${item.desc}</p><div><b>${status}</b>${action}</div>${typeof Arena!=='undefined'?Arena.forgePanel(item,own[pick]):''}`:`<h3>${GEAR_JOB[job]}</h3><p>點選道具試穿，拖曳模型看背面。贏得對戰後，可用升級石替已取得的道具加上光效。</p><div>${mine?'已穿戴　'+(Object.values(eq).map(id=>GEAR_BY[id].name).join('、')||'原始造型'):'正在預覽其他角色'}</div>`}</div>
+     <div class="kit-notes" aria-live="polite">${item?`<h3>${item.name}<small>${GEAR_RAR[item.r].name}・${GEAR_SLOTS[item.slot]}</small></h3><p>${item.desc}</p>${Stats.itemLine(item)}<div><b>${status}</b>${action}</div>${typeof Arena!=='undefined'?Arena.forgePanel(item,own[pick]):''}`:`<h3>${GEAR_JOB[job]}</h3><p>點選道具試穿，拖曳模型看背面。穿上道具能提高能力值；用升級石強化，道具外觀也會跟著改變。</p><div>${mine?'已穿戴　'+(Object.values(eq).map(id=>GEAR_BY[id].name).join('、')||'原始造型'):'正在預覽其他角色'}</div>${mine?Stats.panel(r):''}`}</div>
     </div></div>`
   gearThumbsFor(inventory.map(x=>x.id));Expedition.scheduleRig()
   if(saved){const next=[...box.querySelectorAll('button')].find(b=>['act','id','j','mode'].every(k=>b.dataset[k]===saved[k]));next?.focus({preventScroll:true})}

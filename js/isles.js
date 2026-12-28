@@ -350,7 +350,7 @@ const Isles=(()=>{
   CH.opening=true;const o=CH.mesh,g=gearOf(r),d=dayKey()
   if(g.cd!==d){g.cd=d;g.cn=0}
   g.cn=(+g.cn||0)+1
-  const it=gearRoll('chest');saveLocal()
+  const it=gearRoll('chest'),stone=Stats.chestRoll(r,!it);saveLocal()
   place();locateChest();Sound.sfx('stamp');const start=performance.now()
   function unlock(t){
    if(o!==CH.mesh)return
@@ -362,7 +362,8 @@ const Isles=(()=>{
     clear()
     if(!rec()||rec().seat!==r.seat||rec().cls!==r.cls||rec().ver!==r.ver)return
     renderAll()
-    if(it)gearPop(it,'你打開了神秘寶箱！')
+    if(it)gearPop(it,stone?'你打開了神秘寶箱！裡面還有 1 顆升級石！':'你打開了神秘寶箱！')
+    else if(stone){Sound.sfx('gear');toast(FAMILY?'寶箱裡有 1 顆升級石！到裝備櫃強化道具吧。':'寶箱裡有 1 顆升級石！存進雲端後就能在裝備櫃使用。')}
     else toast('寶箱裡有黑熊嚮導的字條「繼續加油！」')
    }
   }

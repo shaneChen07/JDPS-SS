@@ -8,7 +8,7 @@
 /* ★ 遊戲後台：Apps Script 部署後、結尾是 /exec 的網址（換了部署網址才需要修改這一行） */
 window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv2CH_pna5Cc3Nx95YDlyyKbI-0YV4yDIgXsQMavrY62S3hrt1MMVN/exec";
 </script>
-<link rel="stylesheet" href="game.css?v=e8dfd07f7f">
+<link rel="stylesheet" href="game.css?v=cbbf986e2a">
 <style>
 #harborBoot{position:fixed;inset:0;display:grid;place-items:center;z-index:2147483645;font:600 17px/1.7 system-ui,sans-serif;color:#184b42;text-align:center;background:radial-gradient(ellipse at 11% 10%,#fff9cd,transparent 50%),linear-gradient(#ffdfbd,#fff3da 53%,#9fdccb 54%,#4cb2ad)}
 #harborBoot>div{margin:20px;padding:25px 32px 30px;max-width:32em;border:3px solid #fff8d0;border-radius:2rem;background:#fff8e8;box-shadow:0 6px 0 #b17d42,0 15px 36px #75471b35}
@@ -214,7 +214,8 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
       <li><b>對戰島</b>　從地圖或冒險日誌進入。房主選雙人或三人、全冊或單元，再把 6 位數房號給同班同學。每人用自己的裝置和座號加入，按「我準備好了」，由房主開賽。</li>
       <li><b>對戰計分</b>　每局 5 題，每題限時 30 秒。按「送出答案」時，答對得 100 分，倒數剩幾秒再加幾分，最多加 30 分。答錯或逾時得 0 分。全員交卷後會公布正解，1.6 秒後接著出題，賽後可展開「本局答題回顧」看解析。</li>
       <li><b>對戰道具</b>　每局每種各一次，一題限用一件。「分數雙倍」讓這題的基本分和速度分都加倍，「滿速沙漏」讓這題答對就拿滿 130 分，兩者都在送出前點選。「二選一」點下就會用掉，立即排除兩個錯誤選項。</li>
-      <li><b>贏得升級石</b>　至少兩人作答，總分最高且有得分的人各得 1 顆升級石。到裝備櫃選已取得的道具，就能解鎖新光效，最高 Lv.5。升級石可以留到下次使用。</li>
+      <li><b>升級石與強化</b>　對戰島至少兩人作答，總分最高且有得分的人各得 1 顆升級石；神秘寶箱也有機會開出升級石（每天最多 3 顆）。到裝備櫃選已取得的道具強化，成功率 Lv.1→2 是 90%、2→3 是 75%、3→4 是 55%、4→5 是 35%，失敗只會用掉升級石，等級不變。強化後外觀會依序變成金砂、碧浪、紫晶、日冕，最高 Lv.5。</li>
+      <li><b>能力值</b>　穿上的道具會提高「幸運」（答題撿到裝備的機會）、「尋寶」（寶箱出現得更快、每天更多個）和「鑑寶」（寶箱開出升級石、稀有道具的機會）。道具等級越高加越多，每收集 4 件道具三項再各加 1。能力值不影響星星、郵票和排行榜。</li>
       <li><b>尋寶與試穿</b>　答題與過關都有機會得到裝備。看到倒數時，按「尋找寶箱」靠近，再按「開寶箱」。每個角色有 8 件專屬裝備，在「裝備櫃」點道具就能試穿，也能拖曳旋轉。只有已取得的道具能按「穿上」並儲存。</li>
       <li><b>證書：</b>集滿 18 枚郵票後，挑戰最後的隱藏關卡，就能領取通關證書。</li>
       <li id="helpSave"><b>換裝置接著玩</b>　在另一台裝置選同一本課本，輸入同樣的班級代碼、座號和姓名，就能找回進度。</li>
@@ -301,7 +302,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
    if(!r.ok)throw Object.assign(Error(r.error||'同步失敗。'),{service:true,status:r.status||503});
    return r.data;
  }
- window.GASIsland=Object.freeze({page,url:base,build:'e8dfd07f7f',instance:'jiande',rpc,
+ window.GASIsland=Object.freeze({page,url:base,build:'cbbf986e2a',instance:'jiande',rpc,
    audio:k=>Promise.resolve('music/'+k+'.mp3'),
    depart:()=>location.reload(),
    teaser:()=>({src:'video/asia-trailer.mp4',poster:'video/asia-poster.webp',thumb:'video/asia-thumb.webp'}),
@@ -316,15 +317,18 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
  });
 })();
 </script>
-<script src="js/three.r128.min.js?v=e8dfd07f7f"></script>
-<script src="js/score.js?v=e8dfd07f7f"></script>
-<script src="js/arena-model.js?v=e8dfd07f7f"></script>
-<script src="js/arena.js?v=e8dfd07f7f"></script>
-<script src="js/isles.js?v=e8dfd07f7f"></script>
-<script src="js/workshop.js?v=e8dfd07f7f"></script>
-<script src="js/adventure.js?v=e8dfd07f7f"></script>
-<script src="js/turntable.js?v=e8dfd07f7f"></script>
-<script src="js/reef.js?v=e8dfd07f7f"></script>
-<script src="js/Island.js?v=e8dfd07f7f"></script>
+<script src="js/three.r128.min.js?v=cbbf986e2a"></script>
+<script src="js/score.js?v=cbbf986e2a"></script>
+<script src="js/arena-model.js?v=cbbf986e2a"></script>
+<script src="js/arena.js?v=cbbf986e2a"></script>
+<script src="js/isles.js?v=cbbf986e2a"></script>
+<script src="js/workshop.js?v=cbbf986e2a"></script>
+<script src="js/adventure.js?v=cbbf986e2a"></script>
+<script src="js/turntable.js?v=cbbf986e2a"></script>
+<script src="js/reef.js?v=cbbf986e2a"></script>
+<script src="js/models-data.js?v=cbbf986e2a"></script>
+<script src="js/models3d.js?v=cbbf986e2a"></script>
+<script src="js/gearstats.js?v=cbbf986e2a"></script>
+<script src="js/Island.js?v=cbbf986e2a"></script>
 </body>
 </html>

@@ -14,18 +14,27 @@ const Arena=(()=>{
   STORE.forge=f
   if(refresh&&!$('#gear').hidden&&rec())Workshop.render()
  }
- function stoneLabel(){return `<span class="a-gems">${gem}升級石 <strong>${inventory().stones}</strong></span>`}
+ function stoneLabel(){return `<span class="a-gems">${gem}升級石 <strong>${inventory().stones}</strong>${Stats.pending()?`<small>+${Stats.pending()}</small>`:''}</span>`}
+ let fx=null
  function entry(){
   return `<button type="button" data-act="arenaOpen" class="arena-entry">${blades}<b>對戰島</b><span>雙人 / 三人</span><i>›</i></button>`
  }
  function forgePanel(it,owned){
   if(!it||!owned)return ''
-  const n=level(it.id),have=inventory().stones
-  const action=n>=5?'已達最高等級':have?`<button class="btn btn-sm a-gold" data-act="arenaUpgrade" data-id="${it.id}" ${upgrading?'disabled':''}>用 1 顆升到 Lv.${n+1}</button>`:'到對戰島贏升級石'
-  return `<div class="a-forge"><b>Lv.${n}　${names[n]}</b><span class="a-rank" aria-label="等級 ${n}，最高 5 級">${'◆'.repeat(n)}<i>${'◆'.repeat(5-n)}</i></span>${action}</div>`
+  const n=level(it.id),have=inventory().stones,can=FAMILY||!!inventory().token
+  const action=n>=5?'已達最高等級':have&&can?`<span class="a-try"><button class="btn btn-sm a-gold" data-act="arenaUpgrade" data-id="${it.id}" ${upgrading?'disabled':''}>用 1 顆強化到 Lv.${n+1}</button><small class="a-rate">成功率 ${Math.round(Stats.rate(n)*100)}%</small></span>`:FAMILY?'打開神秘寶箱，有機會拿到升級石':'到對戰島贏升級石，或開神秘寶箱碰運氣'
+  const flash=fx&&fx.id===it.id&&Date.now()-fx.t<1500?(fx.ok?' fx-ok':' fx-no'):''
+  return `<div class="a-forge${flash}"><b>Lv.${n}　${names[n]}</b><span class="a-rank" aria-label="等級 ${n}，最高 5 級">${'◆'.repeat(n)}<i>${'◆'.repeat(5-n)}</i></span>${action}</div>`
+ }
+ function forged(id,res){
+  const it=GEAR_BY[id];fx={id,ok:res.ok,t:Date.now()}
+  if(res.ok){Sound.sfx('stamp');toast(`強化成功！${it.name} 升到 Lv.${res.from+1}，換上「${names[res.from+1]}」外觀。`)}
+  else{Sound.sfx('no');toast(`強化失敗……升級石碎掉了，${it.name} 還是 Lv.${res.from}。再試一次吧！`)}
  }
  async function upgrade(id){
-  if(upgrading||!rec()||!gearOf(rec()).own[id]||!inventory().token||level(id)>=5)return
+  if(upgrading||!rec()||!gearOf(rec()).own[id]||level(id)>=5)return
+  if(FAMILY){const res=Stats.forgeLocal(id);if(res)forged(id,res);renderAll();if(!$('#gear').hidden)Workshop.render();return}
+  if(!inventory().token)return
   const pass=STORE.pass,token=inventory().token
   upgrading=true
   try{
@@ -34,8 +43,9 @@ const Arena=(()=>{
    if(STORE.pass!==pass)return
    const d=await gs('apiArena',{op:'upgrade',item:id,token})
    if(STORE.pass!==pass)return
-   take(d.forge);saveLocal();Sound.sfx('stamp');renderAll()
-   toast(`${GEAR_BY[id].name} 升到 Lv.${level(id)}，解鎖${names[level(id)]}光效！`)
+   const from=level(id)
+   take(d.forge);saveLocal();renderAll()
+   forged(id,{ok:d.ok!==false,from:d.from||from})
   }catch(e){toast(e.message);if(STORE.pass===pass)restoreRemote()}
   finally{upgrading=false;if(!$('#gear').hidden)Workshop.render()}
  }
@@ -176,7 +186,7 @@ const Arena=(()=>{
    ${seats(r)}
    <div class="a-actions"><button class="btn btn-quiet" data-act="aLeave">回對戰大廳</button>${won||inventory().stones?`<button class="btn btn-primary" data-act="aReward">${gearOwned(rec()).length?'升級道具':'查看裝備櫃'}</button>`:`<button class="btn btn-primary" data-act="aExit">回到群島</button>`}</div>
    ${review(r)}
-   ${won?`<p class="a-foot">${gearOwned(rec()).length?'挑選一件已取得的道具，每顆升一級，最高 Lv.5。':'升級石可以保留，收集第一件道具後再來升級！'}</p>`:''}</div>`
+   ${won?`<p class="a-foot">${gearOwned(rec()).length?'挑選一件已取得的道具強化：等級越高越難成功，失敗只會用掉升級石，最高 Lv.5。':'升級石可以保留，收集第一件道具後再來升級！'}</p>`:''}</div>`
  }
  function render(loading=false){
   const sheet=$('#arenaSheet'),r=room,previous=document.activeElement?.closest('#arenaSheet button')?.dataset
