@@ -7,7 +7,8 @@ const Workshop=(()=>{
    let host=it.slot==="head"?ctx.H:it.slot==="hand"?ctx.grip:ctx.K
    if(!host){host=upright(keep(new THREE.Group()));host.position.set(0,-.45,.05);ctx.aR.add(host)}
    host.add(B.root);JDM.animate(B,ctx.anims)
-   return
+   if(typeof GearFX!=="undefined"){if(lv>=2)GearFX.auto(B.root,lv,ctx.anims,it.slot==="head");if(GearFX.isFresh(it.id))GearFX.burst(B.root,lv,ctx.anims)}
+   return B.root
   }
   buildOld(it,ctx)
  }

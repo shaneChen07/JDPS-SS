@@ -11543,21 +11543,30 @@ function heroBase(K,C,o){
 }
 function upright(g){g.userData.up=true;return g}
 /* Blender 模型的探險隊員；模型資料讀不到時改用下面的舊版程式模型 */
+/* 換裝：每件裝備附一套衣服（頭飾→領口、手持→袖子、背飾→上衣、夥伴→褲子和鞋子） */
+const WEAR_REGION={head:"neck",hand:"sleeves",back:"torso",pet:"legs"};
 function makeKid(job,pose,eq){
   job=heroKey(job);eq=eq||{};
   if(!JDM.has("hero_"+job))return makeKidOld(job,pose,eq);
-  const B=JDM.build("hero_"+job),n=B.nodes,K=B.root,C=HEROC[job],cheer=pose==="cheer";
   const G=id=>{const it=GEAR_BY[id];return it&&it.job===job?it:null};
-  const gH=G(eq.head),gA=G(eq.hand),gB=G(eq.back),gP=G(eq.pet);
+  const gH=G(eq.head),gA=G(eq.hand),gB=G(eq.back),gP=G(eq.pet),worn=[gH,gA,gB,gP].filter(Boolean);
+  const lvOf=it=>typeof Arena!=="undefined"?Arena.level(it.id):1;
+  const hide=new Set(worn.filter(it=>JDM.has("wear_"+it.id)).map(it=>WEAR_REGION[it.slot]));
+  const B=JDM.build("hero_"+job,{hide}),n=B.nodes,K=B.root,C=HEROC[job],cheer=pose==="cheer";
   const drop=o=>{if(o&&o.parent)o.parent.remove(o)};
   if(gH)drop(n.hatDefault);if(gA)drop(n.handDefault);drop(cheer?n.mouthIdle:n.mouthCheer);
   const ctx={K,C,job,J:job,girl:C.girl,anims:[],H:n.head,aL:n.armL,aR:n.armR,grip:n.grip};
   for(const o of [n.head,n.armL,n.armR,n.grip,n.eyeL,n.eyeR])if(o)o.userData.keep=true;
   if(n.grip)n.grip.userData.up=true;
   JDM.animate(B,ctx.anims);
+  for(const it of worn){const W=JDM.build("wear_"+it.id,{level:lvOf(it)});if(!W)continue;JDM.animate(W,ctx.anims);
+    for(const c of [...W.root.children]){const host=/^(armL|armR|head)$/.test(c.name)&&n[c.name];if(host){c.position.set(0,0,0);c.quaternion.identity();host.add(c)}else K.add(c)}}
   const eyes=[n.eyeL,n.eyeR].filter(Boolean);
   ctx.anims.push(t=>{const c=(t+1.9)%4.8,open=.07+.93*Math.min(1,Math.abs(c-2.6)/.094);for(const e of eyes)e.scale.y=open});
-  for(const it of [gH,gA,gB,gP])if(it)Workshop.build(it,ctx);
+  let top=0,lit=0;for(const it of worn){const lv=lvOf(it);top=Math.max(top,lv);if(lv>=2)lit++}
+  const FX=top>=2&&typeof GearFX!=="undefined";if(FX)GearFX.body(K,top);
+  for(const it of worn)Workshop.build(it,ctx);
+  if(FX){GearFX.hero(K,top,ctx.anims,lit);GearFX.pulse(ctx.anims)}
   const aL=ctx.aL,aR=ctx.aR;
   if(cheer){aL.rotation.z=-2.5;aR.rotation.z=2.5}else{aL.rotation.z=-.2;aL.rotation.x=.05;aR.rotation.z=.22;aR.rotation.x=-.3}
   aR.children.forEach(c=>{if(c.userData.up)c.rotation.set(-aR.rotation.x,0,-aR.rotation.z)});
@@ -11777,6 +11786,7 @@ function makeBear(pose){
 
  
 const PORTRAITS={},PCANVAS={};
+window.onJDModels=function(){for(const k in GTH)delete GTH[k];for(const k in PCANVAS)delete PCANVAS[k];for(const k in PORTRAITS)delete PORTRAITS[k];playerJob=null;try{buildPortraits().then(()=>{try{renderAll()}catch(e){}})}catch(e){}try{renderAll()}catch(e){}try{if(!$("#gear").hidden)Workshop.render()}catch(e){}};
 async function buildPortraits(){
   if(!HAS3D)return false;
   let r;try{r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return false}
@@ -11800,6 +11810,26 @@ async function buildPortraits(){
   return true;
 }
 function avatarHTML(job,kind,cls){job=heroKey(job);const me=null;const p=me?{[kind]:me}:PORTRAITS[job];const j=JOBS[job]||JOBS.explorer;if(p&&p[kind])return `<img class="avatar-img ${kind} ${j.z} ${cls||""}" src="${p[kind]}" alt="" draggable="false">`;return avatarSVG(job)}
+const MYPORT={key:"",job:"",url:{}};let myportBusy=false;
+function myPortKey(r){return heroKey(r.job)+"|"+eqSig(myEq(r))+"|"+Arena.boostSig()+"|"+(JDM.ok?1:0)}
+async function refreshMyPortrait(){
+  const r=rec();if(!r||!HAS3D||myportBusy)return;const key=myPortKey(r);if(key===MYPORT.key)return;
+  const eq=myEq(r),job=heroKey(r.job);if(!Object.values(eq).some(Boolean)){MYPORT.key=key;MYPORT.job="";MYPORT.url={};try{renderAll()}catch(e){}return}
+  myportBusy=true;let rd;try{rd=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){myportBusy=false;MYPORT.key=key;return}
+  const SZ=384;rd.setPixelRatio(1);rd.setSize(SZ,SZ,false);rd.setClearColor(0x000000,0);const sc=new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xFFF4E8,0x9C8B78,.66));const k1=new THREE.DirectionalLight(0xFFE6CC,1.08);k1.position.set(2.2,3.4,3.8);sc.add(k1);
+  const k2=new THREE.DirectionalLight(0xC4E2FF,.62);k2.position.set(-3,2.5,-3.5);sc.add(k2);const k3=new THREE.DirectionalLight(0xFFD8C4,.36);k3.position.set(-3,1.2,2.6);sc.add(k3);
+  const cam=new THREE.PerspectiveCamera(30,1,.1,50);sc.add(portraitShadow());
+  const shot=(obj,cp,look,rotY)=>{obj.rotation.y=rotY;sc.add(obj);cam.position.set(cp[0],cp[1],cp[2]);cam.lookAt(look[0],look[1],look[2]);rd.render(sc,cam);const c=document.createElement("canvas");c.width=c.height=SZ;c.getContext("2d").drawImage(rd.domElement,0,0);sc.remove(obj);return c};
+  const urls={};try{const FULL=HERO_CAM.full,BUST=HERO_CAM.bust;const cs={full:shot(makeKid(job,"idle",eq),...FULL,-.32),bust:shot(makeKid(job,"idle",eq),...BUST,-.2),cheer:shot(makeKid(job,"cheer",eq),...FULL,-.18)};
+    for(const [m,c] of Object.entries(cs))urls[m]=await new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):""),"image/png"))}catch(e){}
+  rd.dispose();try{rd.forceContextLoss()}catch(e){}
+  for(const u of Object.values(MYPORT.url))try{URL.revokeObjectURL(u)}catch(e){}
+  MYPORT.key=key;MYPORT.job=job;MYPORT.url=urls;myportBusy=false;try{renderAll()}catch(e){}
+}
+function myAvatarHTML(r,kind,cls){if(!r)return "";const job=heroKey(r.job);if(myPortKey(r)!==MYPORT.key)setTimeout(refreshMyPortrait,80);
+  if(MYPORT.job===job&&MYPORT.url[kind]){const j=JOBS[job]||JOBS.explorer;return `<img class="avatar-img ${kind} ${j.z} ${cls||""}" src="${MYPORT.url[kind]}" alt="" draggable="false">`}
+  return avatarHTML(r.job,kind,cls)}
 function bearHTML(mood,cls){const p=PORTRAITS.bear;if(p&&p[mood])return `<img class="bear-img ${cls||""}" src="${p[mood]}" alt="" draggable="false">`;return bearSVG(cls)}
 
  
@@ -13012,7 +13042,7 @@ function renderWorld(){if(W3.on)updateWorldState()}
 function renderTop(){const r=rec();$("#starTop").textContent=starsOf(r);const m=STORE.music;$("#musicBtn").setAttribute("aria-pressed",m?"true":"false");$("#musicLabel").textContent=m?"關閉音樂":"開啟音樂";const ab=$("#welcomeSound");ab.setAttribute("aria-pressed",String(m));ab.title=m?"關閉冒險音樂":"開啟冒險音樂";ab.setAttribute("aria-label",ab.title)}
 function renderLogbook(){
   const r=rec();const done=doneOf(r),stars=starsOf(r);const nxt=nextLevelId(r);
-  const who=r?`<div class="who"><button type="button" class="who-av" data-act="gearOpen" aria-label="打開裝備櫃">${avatarHTML(r.job,"bust")}</button><div style="min-width:0"><div class="who-name">${esc(r.name)}</div><div class="who-meta"><span class="ver-chip">${esc(VER.label)}</span>${esc(JOBS[r.job]?.name||"")}<br>${esc(FAMILY?"家長親子區":`${r.cls} 班　${r.seat} 號`)}</div></div><button data-act="switch" class="switchBook">換課本</button></div>`
+  const who=r?`<div class="who"><button type="button" class="who-av" data-act="gearOpen" aria-label="打開裝備櫃">${myAvatarHTML(r,"bust")}</button><div style="min-width:0"><div class="who-name">${esc(r.name)}</div><div class="who-meta"><span class="ver-chip">${esc(VER.label)}</span>${esc(JOBS[r.job]?.name||"")}<br>${esc(FAMILY?"家長親子區":`${r.cls} 班　${r.seat} 號`)}</div></div><button data-act="switch" class="switchBook">換課本</button></div>`
     :`<div class="who">${bearHTML("idleB")}<div><div class="who-name">還沒有冒險者</div><div class="who-meta">建立角色後就能開始收集郵票。</div></div></div><button class="btn btn-primary" data-act="setup">建立冒險者</button>`;
   const z=S.zone;const zone=ZONES[z];
   const rows=LEVELS.filter(l=>l.z===z).map(l=>{const v=r&&r.levels[l.id];const isNext=l.id===nxt;const cls=v?"done":isNext?"next":"";const state=v?`★ ${v.best}\/${l.q.length}`:isNext?"下一站":"可前往";
@@ -13128,7 +13158,7 @@ function openLevel(id){
   renderPlay();openLayer("play");
 }
 function dotsHTML(){return `<div class="dots" aria-label="本關進度">${P.lv.q.map((_,i)=>{const r=P.res[i];return `<i class="${i>=litStart(P.lv)?"lit-dot ":""}${r?(r.ok?"ok":"no"):i===P.idx&&P.phase!=="intro"?"cur":""}"></i>`}).join("")}</div>`}
-function playTop(){const lv=P.lv,z=ZONES[lv.z],r=rec();return `<div class="play-top z${lv.z}"><button class="btn btn-ghost btn-sm" data-act="close" data-layer="play">回到冒險地圖</button>${r?avatarHTML(r.job,"bust","me"):""}<div class="title"><span class="zchip">${ICONS[z.icon]}${esc(z.nz||z.name)}・${VER.subj==="數學"||VER.zy||/單元/.test(lv.lesson)?"":esc(z.unit)}${esc(lv.lesson)}</span><h2 id="playTitle">第 ${lv.i+1} 關　${esc(lvName(lv))}</h2></div>${dotsHTML()}<span class="star-count">${STAR}<span class="num">${P.res.filter(x=>x.ok).length}</span></span></div>`}
+function playTop(){const lv=P.lv,z=ZONES[lv.z],r=rec();return `<div class="play-top z${lv.z}"><button class="btn btn-ghost btn-sm" data-act="close" data-layer="play">回到冒險地圖</button>${r?myAvatarHTML(r,"bust","me"):""}<div class="title"><span class="zchip">${ICONS[z.icon]}${esc(z.nz||z.name)}・${VER.subj==="數學"||VER.zy||/單元/.test(lv.lesson)?"":esc(z.unit)}${esc(lv.lesson)}</span><h2 id="playTitle">第 ${lv.i+1} 關　${esc(lvName(lv))}</h2></div>${dotsHTML()}<span class="star-count">${STAR}<span class="num">${P.res.filter(x=>x.ok).length}</span></span></div>`}
 function renderPlay(){renderPlayInner();if(!$("#play").hidden){const f=$("#playSheet").querySelector("[data-autofocus]");f&&f.focus({preventScroll:true})}}
 function renderPlayInner(){
   const lv=P.lv;const el=$("#playSheet");
@@ -13179,7 +13209,7 @@ function renderDone(){
   let next="";
   if(all)next=r.bonus.done?`<button class="btn btn-primary" data-act="cert" data-autofocus>查看通關證書</button>`:`<button class="btn btn-primary" data-act="bonus" data-autofocus>前往隱藏挑戰</button>`;
   else if(nxt)next=`<button class="btn btn-primary" data-act="level" data-id="${nxt}" data-autofocus>繼續下一關：${esc(LV[nxt].name)}</button>`;
-  $("#playSheet").innerHTML=`${playTop()}<div class="done-wrap z${lv.z}"><div class="done-art"><div class="stamp-holder">${stampHTML(lv,v,"big pop")}</div>${avatarHTML(r.job,"cheer")}</div><div style="display:grid;gap:12px"><div class="eyebrow">關卡完成</div><h2>${P.score===N?"太厲害了！":"太棒了！"}</h2>
+  $("#playSheet").innerHTML=`${playTop()}<div class="done-wrap z${lv.z}"><div class="done-art"><div class="stamp-holder">${stampHTML(lv,v,"big pop")}</div>${myAvatarHTML(r,"cheer")}</div><div style="display:grid;gap:12px"><div class="eyebrow">關卡完成</div><h2>${P.score===N?"太厲害了！":"太棒了！"}</h2>
     <p class="score num">${P.score}<small> / ${N} 題答對</small></p><p>${msg}</p>${improved}
     <p class="muted">獲得紀念郵票：<b>${esc(lv.name)}</b>　累積星星 <b class="num">${starsOf(r)}</b> 顆　寶島燈塔亮度 <b class="num">${Math.round(doneOf(r)/18*100)}%</b></p>${gearDoneHTML()}</div></div>
     <div class="actions"><button class="btn btn-ghost grow" data-act="close" data-layer="play">回到冒險地圖</button><button class="btn btn-quiet" data-act="level" data-id="${lv.id}">再挑戰一次</button><button class="btn btn-quiet" data-act="board">${TROPHY} 排行榜</button>${next}</div>`;
@@ -13228,7 +13258,7 @@ function openCert(){
   const date=rocDate(Math.max(...Object.values(r.levels).map(v=>v.at||0)));const teacher=classTeacher(r.cls);
   $("#certSheet").innerHTML=`<button class="btn btn-ghost btn-icon btn-sm sheet-close" data-act="close" data-layer="cert" aria-label="關閉">✕</button>
     <div class="cert"><div class="eyebrow">${subjInfo(VER.subj).en} Adventure・Certificate</div><h2 id="certTitle">島嶼小公民探險隊　通關證書</h2>
-      <div class="cert-figs">${avatarHTML(r.job,"cheer")}<div><p>恭喜冒險者</p><div class="name">${esc(r.name)}</div></div>${bearHTML("cheer")}</div>
+      <div class="cert-figs">${myAvatarHTML(r,"cheer")}<div><p>恭喜冒險者</p><div class="name">${esc(r.name)}</div></div>${bearHTML("cheer")}</div>
       <p>${esc(VER.cert.join(""))}</p>
       <div class="facts"><span>隊員：<b>${esc(JOBS[r.job]?.name||"")}</b></span><span>課本：<b>${esc(VER.label)}</b></span><span>${FAMILY?"冒險地點":"班級座號"}：<b>${esc(seatText(r))}</b></span><span>獲得星星：<b>${starsOf(r)}</b> / ${TOTAL_Q}</span><span>完成日期：<b>民國 ${esc(date)}</b></span></div>
       <div class="mini" aria-hidden="true">${LEVELS.map(l=>`<i class="z${l.z}"></i>`).join("")}</div>
@@ -13753,7 +13783,7 @@ function gearShooter(SZ){if(!window.THREE)return null;let r;try{r=HAS3D?new THRE
   sc.add(new THREE.HemisphereLight(0xFFF4E8,0x9C8B78,.66));const key=new THREE.DirectionalLight(0xFFE6CC,1.08);key.position.set(2.2,3.4,3.8);sc.add(key);const rim=new THREE.DirectionalLight(0xC4E2FF,.62);rim.position.set(-3,2.5,-3.5);sc.add(rim);const fill=new THREE.DirectionalLight(0xFFD8C4,.36);fill.position.set(-3,1.2,2.6);sc.add(fill);
   const cam=new THREE.PerspectiveCamera(30,1,.02,60);const grab=()=>{const c=document.createElement("canvas");c.width=c.height=SZ;c.getContext("2d").drawImage(r.domElement,0,0);return c};
   return{shot(obj,cp,look,rotY){obj.rotation.y=rotY;sc.add(obj);const sh=portraitShadow();sc.add(sh);cam.position.set(cp[0],cp[1],cp[2]);cam.lookAt(look[0],look[1],look[2]);r.render(sc,cam);const c=grab();sc.remove(obj);sc.remove(sh);return c},
-    fit(obj,rotY,el){el=el==null?.24:el;obj.rotation.y=rotY||0;sc.add(obj);obj.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(obj);const ctr=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
+    fit(obj,rotY,el){el=el==null?.24:el;obj.rotation.y=rotY||0;sc.add(obj);obj.updateMatrixWorld(true);const b=typeof GearFX!=="undefined"?GearFX.box(obj):new THREE.Box3().setFromObject(obj);const ctr=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
       const d=Math.max(sz.x,sz.y,sz.z)*.62/Math.tan(15*Math.PI/180)+Math.max(sz.x,sz.z)*.5;cam.position.set(ctr.x+d*.3,ctr.y+d*el,ctr.z+d*Math.sqrt(Math.max(.1,1-.09-el*el)));cam.lookAt(ctr);r.render(sc,cam);const c=grab();sc.remove(obj);return c},
     done(){try{r.dispose();r.forceContextLoss()}catch(e){}}}}
 const toURL=c=>new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):null),"image/png"));

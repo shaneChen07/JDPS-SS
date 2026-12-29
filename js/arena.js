@@ -28,7 +28,7 @@ const Arena=(()=>{
  }
  function forged(id,res){
   const it=GEAR_BY[id];fx={id,ok:res.ok,t:Date.now()}
-  if(res.ok){Sound.sfx('stamp');toast(`強化成功！${it.name} 升到 Lv.${res.from+1}，換上「${names[res.from+1]}」外觀。`)}
+  if(res.ok){Sound.sfx('stamp');if(typeof GearFX!=='undefined')GearFX.mark(id,res.from+1);toast(`強化成功！${it.name} 升到 Lv.${res.from+1}，換上「${names[res.from+1]}」外觀。`)}
   else{Sound.sfx('no');toast(`強化失敗……升級石碎掉了，${it.name} 還是 Lv.${res.from}。再試一次吧！`)}
  }
  async function upgrade(id){

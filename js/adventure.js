@@ -93,7 +93,7 @@ const Expedition=(()=>{
     else{const obj=makeKid(kit.job,'idle',kit.eq);model={obj,anims:obj.userData.anims}}
     const {obj}=model,pivot=new THREE.Group()
     obj.updateMatrixWorld(true)
-    const bounds=new THREE.Box3().setFromObject(obj),sz=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3())
+    const bounds=typeof GearFX!=="undefined"?GearFX.box(obj):new THREE.Box3().setFromObject(obj),sz=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3())
     const holder=new THREE.Group();holder.add(obj);holder.position.copy(center).negate();pivot.add(holder);scene.add(pivot)
     const dim=Math.max(sz.x,sz.y,sz.z,.015),d=dim*(hero?.531:.562)/Math.tan(Math.PI*.075)+sz.z*.34
     camera.position.set(0,0,d);camera.lookAt(0,0,0)
