@@ -8,7 +8,7 @@
 /* ★ 遊戲後台：Apps Script 部署後、結尾是 /exec 的網址（換了部署網址才需要修改這一行） */
 window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv2CH_pna5Cc3Nx95YDlyyKbI-0YV4yDIgXsQMavrY62S3hrt1MMVN/exec";
 </script>
-<link rel="stylesheet" href="game.css?v=f8fe88df52">
+<link rel="stylesheet" href="game.css?v=7a567a3a23">
 <style>
 #harborBoot{position:fixed;inset:0;display:grid;place-items:center;z-index:2147483645;font:600 17px/1.7 system-ui,sans-serif;color:#184b42;text-align:center;background:radial-gradient(ellipse at 11% 10%,#fff9cd,transparent 50%),linear-gradient(#ffdfbd,#fff3da 53%,#9fdccb 54%,#4cb2ad)}
 #harborBoot>div{margin:20px;padding:25px 32px 30px;max-width:32em;border:3px solid #fff8d0;border-radius:2rem;background:#fff8e8;box-shadow:0 6px 0 #b17d42,0 15px 36px #75471b35}
@@ -306,11 +306,11 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
    if(!r.ok)throw Object.assign(Error(r.error||'同步失敗。'),{service:true,status:r.status||503});
    return r.data;
  }
- window.GASIsland=Object.freeze({page,url:base,build:'f8fe88df52',instance:'jiande',rpc,
+ window.GASIsland=Object.freeze({page,url:base,build:'7a567a3a23',instance:'jiande',rpc,
    audio:k=>Promise.resolve('music/'+k+'.mp3'),
    depart:()=>location.reload(),
    teaser:()=>({src:'video/asia-trailer.mp4',poster:'video/asia-poster.webp',thumb:'video/asia-thumb.webp'}),
-   demon:{bank:'js/demon-bank.js?v=f8fe88df52',models:'js/models-demon.js?v=f8fe88df52'},
+   demon:{bank:'js/demon-bank.js?v=7a567a3a23',models:'js/models-demon.js?v=7a567a3a23'},
    img:name=>'art/'+name+'.webp'+(/^(mage|captain|pilot)$/.test(name)?'?v=2':'')});
  window.addEventListener('error',e=>{window.__JD_ERR=(window.__JD_ERR||[]).concat(String(e.message||e))});
  window.addEventListener('load',()=>{
@@ -322,21 +322,21 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
  });
 })();
 </script>
-<script src="js/three.r128.min.js?v=f8fe88df52"></script>
-<script src="js/score.js?v=f8fe88df52"></script>
-<script src="js/arena-model.js?v=f8fe88df52"></script>
-<script src="js/arena.js?v=f8fe88df52"></script>
-<script src="js/isles.js?v=f8fe88df52"></script>
-<script src="js/workshop.js?v=f8fe88df52"></script>
-<script src="js/adventure.js?v=f8fe88df52"></script>
-<script src="js/turntable.js?v=f8fe88df52"></script>
-<script src="js/reef.js?v=f8fe88df52"></script>
-<script src="js/models-data.js?v=f8fe88df52"></script>
-<script src="js/models3d.js?v=f8fe88df52"></script>
-<script src="js/gearfx.js?v=f8fe88df52"></script>
-<script src="js/gearstats.js?v=f8fe88df52"></script>
-<script src="js/demon.js?v=f8fe88df52"></script>
-<script src="js/demon-isle.js?v=f8fe88df52"></script>
-<script src="js/Island.js?v=f8fe88df52"></script>
+<script src="js/three.r128.min.js?v=7a567a3a23"></script>
+<script src="js/score.js?v=7a567a3a23"></script>
+<script src="js/arena-model.js?v=7a567a3a23"></script>
+<script src="js/arena.js?v=7a567a3a23"></script>
+<script src="js/isles.js?v=7a567a3a23"></script>
+<script src="js/workshop.js?v=7a567a3a23"></script>
+<script src="js/adventure.js?v=7a567a3a23"></script>
+<script src="js/turntable.js?v=7a567a3a23"></script>
+<script src="js/reef.js?v=7a567a3a23"></script>
+<script src="js/models-data.js?v=7a567a3a23"></script>
+<script src="js/models3d.js?v=7a567a3a23"></script>
+<script src="js/gearfx.js?v=7a567a3a23"></script>
+<script src="js/gearstats.js?v=7a567a3a23"></script>
+<script src="js/demon.js?v=7a567a3a23"></script>
+<script src="js/demon-isle.js?v=7a567a3a23"></script>
+<script src="js/Island.js?v=7a567a3a23"></script>
 </body>
 </html>
