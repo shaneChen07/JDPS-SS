@@ -6,10 +6,13 @@ const JDM=(()=>{
  const Q=4095,QN=511,GEO=new Map()
  let D=null,ok=false
  // Apps Script 版的模型資料從 GitHub 載入：載到之後呼叫 reload()，遊戲再把角色重畫一次
- function load(){D=window.JD_MODELS||null;ok=!!(D&&D.v===3&&D.models&&window.THREE);GEO.clear()}
- load()
- function reload(){const was=ok;load();if(ok&&!was&&typeof window.onJDModels==='function')try{window.onJDModels()}catch(e){}}
+ function load(){D=window.JD_MODELS||null;ok=!!(D&&D.v===3&&D.models&&window.THREE);GEO.clear();if(ok)mix(window.JD_MODELS_DEMON)}
+ // 惡魔島的模型是另一個檔案，需要時才載入：把材質和模型接到原本的資料後面
+ function mix(E){if(!E||E.v!==3||E.mixed)return;const off=D.mats.length;for(const m of E.mats)D.mats.push(m);for(const k in E.models){const q=E.models[k];for(const n of q.nodes)for(const p of n.prims)p.m+=off;D.models[k]=q}E.mixed=true}
  const has=name=>ok&&!!D.models[name]
+ load()
+ function reload(){const was=ok,had=has('demon_isle');load();if(ok&&!was&&typeof window.onJDModels==='function')try{window.onJDModels()}catch(e){}
+  if(!had&&has('demon_isle')&&typeof window.onJDDemon==='function')try{window.onJDDemon()}catch(e){}}
  // 強化外觀：Lv.2 金砂、Lv.3 碧浪、Lv.4 紫晶、Lv.5 日冕
  const GEM=[0,0x9FB4C0,0x9FB4C0,0x3FD9EA,0xB37BFF,0xFFB347]
  // 金邊：Lv.2 金、Lv.3 金帶藍光、Lv.4 金帶紫光、Lv.5 發亮的日冕金
@@ -58,7 +61,9 @@ const JDM=(()=>{
    c*=pow(max(max(c.r,max(c.g,c.b)),1e-4),.2);gl_FragColor.rgb=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88);
   }`
  const toyShader=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',TOY)}
- function toy(m){if(m.isMeshStandardMaterial&&!m.userData.toy){m.userData.toy=true;m.onBeforeCompile=toyShader}return m}
+ // 光暈（role=glow）：越靠近邊緣越透明，看起來是一團柔柔的光，不是一顆有邊的球
+ const softShader=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','{float q=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);gl_FragColor.a*=q*q*1.7;}')}
+ function toy(m,k){if(m.isMeshStandardMaterial&&!m.userData.toy){m.userData.toy=true;m.onBeforeCompile=k===2?softShader:toyShader}return m}
  function material(i,level,ao,own){
   const d=D.mats[i];let c=own?0xFFFFFF:d.c
   const o={roughness:d.r,metalness:d.m}
@@ -71,7 +76,7 @@ const JDM=(()=>{
   if(d.role==='gem'){if(level>=3)c=GEM[level];o.emissive=d.e!=null&&level<3?d.e:c;o.emissiveIntensity=level>=5?1.1:level>=4?.75:level>=3?.55:d.e!=null?d.ek:.06;o.roughness=.14;o.metalness=.15}
   if(d.role==='glow'||d.role==='aura'){o.transparent=true;o.blending=THREE.AdditiveBlending;o.depthWrite=false;o.opacity=d.o==null?.35:d.o;if(d.role==='aura')c=level>=5?0xFFB347:c}
   if(ao&&!o.transparent)o.vertexColors=true
-  o.toy=1
+  o.toy=d.role==='glow'?2:1
   return M(c,o)
  }
  const tierRe=/@(\d)(?:-(\d))?/

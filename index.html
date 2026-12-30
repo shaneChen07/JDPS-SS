@@ -8,7 +8,7 @@
 /* ★ 遊戲後台：Apps Script 部署後、結尾是 /exec 的網址（換了部署網址才需要修改這一行） */
 window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv2CH_pna5Cc3Nx95YDlyyKbI-0YV4yDIgXsQMavrY62S3hrt1MMVN/exec";
 </script>
-<link rel="stylesheet" href="game.css?v=e634dde31b">
+<link rel="stylesheet" href="game.css?v=f8fe88df52">
 <style>
 #harborBoot{position:fixed;inset:0;display:grid;place-items:center;z-index:2147483645;font:600 17px/1.7 system-ui,sans-serif;color:#184b42;text-align:center;background:radial-gradient(ellipse at 11% 10%,#fff9cd,transparent 50%),linear-gradient(#ffdfbd,#fff3da 53%,#9fdccb 54%,#4cb2ad)}
 #harborBoot>div{margin:20px;padding:25px 32px 30px;max-width:32em;border:3px solid #fff8d0;border-radius:2rem;background:#fff8e8;box-shadow:0 6px 0 #b17d42,0 15px 36px #75471b35}
@@ -72,7 +72,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
       </div>
     </div>
     <div class="loading3d" id="loading3d">正在打造島嶼星空…</div>
-    <div class="pins" id="pins"><button type="button" data-act="arenaOpen" id="arenaPin" hidden>對戰島</button></div>
+    <div class="pins" id="pins"><button type="button" data-act="arenaOpen" id="arenaPin" hidden>對戰島</button><button type="button" data-act="demonOpen" id="demonPin" hidden>惡魔島</button></div>
     <button type="button" class="chest-btn" id="chestBtn" data-act="chestOpen" hidden aria-label="打開神秘寶箱"><span>開寶箱</span></button>
     <button type="button" class="chest-hint" id="chestHint" data-act="chestFly" hidden>尋找寶箱</button>
     <div class="hud hud-title glass"><div class="eyebrow" id="hudEyebrow">3D Social Adventure</div><h2 id="hudTitle">島嶼星空</h2></div>
@@ -177,6 +177,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
 <div class="layer full" id="play" hidden role="dialog" aria-modal="true" aria-labelledby="playTitle"><div class="sheet wide" id="playSheet"></div></div>
 <div class="layer" id="album" hidden role="dialog" aria-modal="true" aria-labelledby="albumTitle"><div class="sheet wide" id="albumSheet"></div></div>
 <div class="layer" id="arena" hidden role="dialog" aria-modal="true" aria-labelledby="arenaTitle"><div class="sheet wide" id="arenaSheet"></div></div>
+<div class="layer" id="demon" hidden role="dialog" aria-modal="true" aria-labelledby="demonTitle"><div class="sheet wide dm-sheet" id="demonSheet"></div></div>
 <div class="layer" id="gear" hidden role="dialog" aria-modal="true" aria-labelledby="gearTitle"><div class="sheet wide" id="gearSheet" style="width:min(940px,100%)"></div></div>
 <div class="layer full" id="bonus" hidden role="dialog" aria-modal="true" aria-labelledby="bonusTitle"><div class="sheet" id="bonusSheet"></div></div>
 <div class="layer" id="cert" hidden role="dialog" aria-modal="true" aria-labelledby="certTitle"><div class="sheet wide" id="certSheet" style="width:min(900px,100%)"></div></div>
@@ -190,7 +191,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
     <dl class="credits">
       <dt>設計者</dt><dd>桃園市建德國小　煥文老師</dd>
       <dt>課程內容</dt><dd>依國小上學期（115 學年度）各版本的單元架構與課程重點編寫。國語：一～六年級，康軒、翰林、南一三個版本；數學：一～六年級，康軒、翰林、南一三個版本；社會：三～六年級，康軒、翰林、南一三個版本；自然：三～六年級，康軒、翰林、南一三個版本。共 60 個版本、7,128 題（一、二年級每關 5 題、題目加注音；三到六年級每關 7 題）。建德國小使用的課本：國語一到六年級南一版；數學一、二、三、五年級康軒版，四、六年級翰林版；社會三、四、五年級康軒版、六年級翰林版；自然三年級南一版、四到六年級康軒版。題目、提示與詳解由設計者自行撰寫；教科書內容的著作權屬各出版社所有。</dd>
-      <dt>人物與場景</dt><dd>3D 冒險者、黑熊嚮導、島嶼地標與紀念郵票均為本遊戲原創。</dd>
+      <dt>人物與場景</dt><dd>3D 冒險者、黑熊嚮導、惡魔島的小炭魔「炭炭」、島嶼地標與紀念郵票均為本遊戲原創。</dd>
       <dt>音樂與音效</dt><dd>預設主題曲《燈塔的約定》A 版由 Suno 生成。遊戲音效由瀏覽器即時合成。</dd>
       <dt>3D 繪圖</dt><dd>three.js（MIT 授權）</dd>
       <dt>字型</dt><dd>Noto Sans TC、粉圓體（Huninn）（SIL Open Font License）；一、二年級注音使用注音粉圓（Bpmf Huninn，SIL Open Font License 1.1），破音字讀音資料來自 bpmfvs（Apache License 2.0）</dd>
@@ -217,7 +218,9 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
       <li><b>升級石與強化</b>　對戰島至少兩人作答，總分最高且有得分的人各得 1 顆升級石；神秘寶箱也有機會開出升級石（每天最多 3 顆）。到裝備櫃選已取得的道具強化，成功率 Lv.1→2 是 90%、2→3 是 75%、3→4 是 55%、4→5 是 35%，失敗只會用掉升級石，等級不變。強化後外觀會依序變成金砂、碧浪、紫晶、日冕，最高 Lv.5。</li>
       <li><b>能力值</b>　穿上的道具會提高「幸運」（答題撿到裝備的機會）、「尋寶」（寶箱出現得更快、每天更多個）和「鑑寶」（寶箱開出升級石、稀有道具的機會）。道具等級越高加越多，每收集 4 件道具三項再各加 1。能力值不影響星星、郵票和排行榜。</li>
       <li><b>換裝與光芒</b>　每件裝備都附一套衣服：頭飾換領口、手持換袖子、背飾換上衣、夥伴換褲子和鞋子。強化後衣服和道具都會發光：Lv.2 金光、Lv.3 碧藍光、Lv.4 紫晶光、Lv.5 日冕光，腳下還會出現光環和光柱。</li>
-      <li><b>尋寶與試穿</b>　答題與過關都有機會得到裝備。看到倒數時，按「尋找寶箱」靠近，再按「開寶箱」。每個角色有 8 件專屬裝備，在「裝備櫃」點道具就能試穿，也能拖曳旋轉。只有已取得的道具能按「穿上」並儲存。</li>
+      <li><b>尋寶與試穿</b>　答題與過關都有機會得到裝備。看到倒數時，按「尋找寶箱」靠近，再按「開寶箱」。每個角色有 8 件專屬裝備（五、六年級另外有 4 件魔島限定裝備），在「裝備櫃」點道具就能試穿，也能拖曳旋轉。只有已取得的道具能按「穿上」並儲存。</li>
+      <li id="helpDemon"><b>惡魔島</b>（五、六年級）　從地圖或冒險日誌登島，自己選一個或好幾個單元，挑戰比闖關更難的題目，每個單元 10 題。每題可以聽一次「悄悄話」，作答後馬上看解說，答錯的題目可以用「只練錯題」再練一次。成績不影響星星和排行榜。</li>
+      <li><b>魔島限定裝備</b>　只有惡魔島才會掉落，每個角色 4 件。做滿 10 題、答對 6 題以上就有機會拿到，答對越多、題數越多機會越大；同一個單元當天重複練，機會會變低。連續 5 回合沒拿到，下一回合一定會掉落。</li>
       <li><b>證書：</b>集滿 18 枚郵票後，挑戰最後的隱藏關卡，就能領取通關證書。</li>
       <li id="helpSave"><b>換裝置接著玩</b>　在另一台裝置選同一本課本，輸入同樣的班級代碼、座號和姓名，就能找回進度。</li>
       <li><b>交成績給老師</b>　看到「已同步給老師」就完成了。若無法連線，可以把選單裡的「成績回報碼」交給老師。</li>
@@ -303,10 +306,11 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
    if(!r.ok)throw Object.assign(Error(r.error||'同步失敗。'),{service:true,status:r.status||503});
    return r.data;
  }
- window.GASIsland=Object.freeze({page,url:base,build:'e634dde31b',instance:'jiande',rpc,
+ window.GASIsland=Object.freeze({page,url:base,build:'f8fe88df52',instance:'jiande',rpc,
    audio:k=>Promise.resolve('music/'+k+'.mp3'),
    depart:()=>location.reload(),
    teaser:()=>({src:'video/asia-trailer.mp4',poster:'video/asia-poster.webp',thumb:'video/asia-thumb.webp'}),
+   demon:{bank:'js/demon-bank.js?v=f8fe88df52',models:'js/models-demon.js?v=f8fe88df52'},
    img:name=>'art/'+name+'.webp'+(/^(mage|captain|pilot)$/.test(name)?'?v=2':'')});
  window.addEventListener('error',e=>{window.__JD_ERR=(window.__JD_ERR||[]).concat(String(e.message||e))});
  window.addEventListener('load',()=>{
@@ -318,19 +322,21 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
  });
 })();
 </script>
-<script src="js/three.r128.min.js?v=e634dde31b"></script>
-<script src="js/score.js?v=e634dde31b"></script>
-<script src="js/arena-model.js?v=e634dde31b"></script>
-<script src="js/arena.js?v=e634dde31b"></script>
-<script src="js/isles.js?v=e634dde31b"></script>
-<script src="js/workshop.js?v=e634dde31b"></script>
-<script src="js/adventure.js?v=e634dde31b"></script>
-<script src="js/turntable.js?v=e634dde31b"></script>
-<script src="js/reef.js?v=e634dde31b"></script>
-<script src="js/models-data.js?v=e634dde31b"></script>
-<script src="js/models3d.js?v=e634dde31b"></script>
-<script src="js/gearfx.js?v=e634dde31b"></script>
-<script src="js/gearstats.js?v=e634dde31b"></script>
-<script src="js/Island.js?v=e634dde31b"></script>
+<script src="js/three.r128.min.js?v=f8fe88df52"></script>
+<script src="js/score.js?v=f8fe88df52"></script>
+<script src="js/arena-model.js?v=f8fe88df52"></script>
+<script src="js/arena.js?v=f8fe88df52"></script>
+<script src="js/isles.js?v=f8fe88df52"></script>
+<script src="js/workshop.js?v=f8fe88df52"></script>
+<script src="js/adventure.js?v=f8fe88df52"></script>
+<script src="js/turntable.js?v=f8fe88df52"></script>
+<script src="js/reef.js?v=f8fe88df52"></script>
+<script src="js/models-data.js?v=f8fe88df52"></script>
+<script src="js/models3d.js?v=f8fe88df52"></script>
+<script src="js/gearfx.js?v=f8fe88df52"></script>
+<script src="js/gearstats.js?v=f8fe88df52"></script>
+<script src="js/demon.js?v=f8fe88df52"></script>
+<script src="js/demon-isle.js?v=f8fe88df52"></script>
+<script src="js/Island.js?v=f8fe88df52"></script>
 </body>
 </html>

@@ -11219,7 +11219,7 @@ function mergeRecords(a,b){a=migrateRec(a);b=migrateRec(b);
   const newer=(b.updatedAt||0)>(a.updatedAt||0)?b:a;
   const out={v:1,ver:newer.ver||a.ver||b.ver||"h6",cls:newer.cls,seat:String(newer.seat),name:newer.name,job:newer.job,levels:{},
     bonus:{done:!!(a.bonus&&a.bonus.done||b.bonus&&b.bonus.done),tries:Math.max(a.bonus&&a.bonus.tries||0,b.bonus&&b.bonus.tries||0),at:Math.max(a.bonus&&a.bonus.at||0,b.bonus&&b.bonus.at||0)},
-    updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0),gear:gearMergeFE(a.gear,b.gear)};
+    updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0),gear:gearMergeFE(a.gear,b.gear),demon:Demon.merge(a.demon,b.demon)};
   const ids=new Set([...Object.keys(a.levels||{}),...Object.keys(b.levels||{})]);
   for(const id of ids){const x=a.levels&&a.levels[id],y=b.levels&&b.levels[id];
     if(!x||!y){out.levels[id]=clone(x||y);continue}
@@ -11358,7 +11358,7 @@ async function resetRemote(){
  }catch(e){toast(e.message);setStatus('error',e.message)}
 }
 function updateOnReturn(){
- if(!document.hidden&&canSync()&&Date.now()-lastCheck>12000&&!openStack.includes("play")&&!openStack.includes("bonus"))restoreRemote()
+ if(!document.hidden&&canSync()&&Date.now()-lastCheck>12000&&!openStack.includes("play")&&!openStack.includes("bonus")&&!openStack.includes("demon"))restoreRemote()
 }
 window.addEventListener("online",()=>{lastCheck=0;updateOnReturn()})
 document.addEventListener("visibilitychange",updateOnReturn)
@@ -11419,7 +11419,7 @@ function focusLayer(){
 }
 function openLayer(id){const el=$("#"+id);if(!el)return;if(el.hidden){el.hidden=false;openStack.push(id)}focusLayer();document.body.classList.add("modal-open");$("#menu").open=false;
   requestAnimationFrame(()=>{const f=el.querySelector("[data-autofocus]")||el.querySelector("h1,h2");if(f){if(!f.hasAttribute("tabindex"))f.setAttribute("tabindex","-1");f.focus({preventScroll:true})}el.scrollTop=0})}
-function closeLayer(id){const el=$("#"+id);if(!el||el.hidden)return;el.hidden=true;if(id==="travel"){$("#myPass").textContent="";$("#travelKey").value="";}if(id==="proj")projClosed();if(id==="board")boardClosed();if(id==="arena")Arena.closed();if(id==="teaser")teaserClosed();const i=openStack.lastIndexOf(id);if(i>=0)openStack.splice(i,1);focusLayer();if(!openStack.length){document.body.classList.remove("modal-open");W3.dirty=true}if(id==="teacher"){try{clearInterval(T.timer)}catch(e){}}}
+function closeLayer(id){const el=$("#"+id);if(!el||el.hidden)return;el.hidden=true;if(id==="travel"){$("#myPass").textContent="";$("#travelKey").value="";}if(id==="proj")projClosed();if(id==="board")boardClosed();if(id==="arena")Arena.closed();if(id==="demon")Demon.closed();if(id==="teaser")teaserClosed();const i=openStack.lastIndexOf(id);if(i>=0)openStack.splice(i,1);focusLayer();if(!openStack.length){document.body.classList.remove("modal-open");W3.dirty=true}if(id==="teacher"){try{clearInterval(T.timer)}catch(e){}}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&openStack.length){const top=openStack[openStack.length-1];if(top==="invite"&&!rec())return;closeLayer(top);if(top==="setup"&&!rec())openLayer("invite")}});
 
  
@@ -11427,7 +11427,7 @@ const W3={on:false,soft:false,dirty:true,t:0,anims:[],pickables:[],nodes:[],inVi
 const HAS3D=(()=>{try{if(!window.THREE)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl")||c.getContext("experimental-webgl"))}catch(e){return false}})();
 const WX=x=>(x-500)/45, WZ=y=>(y-320)/45, LAND_Y=.55;
 const MATC=new Map(),GEO=new Map();
-function M(color,o){const k=color+"|"+(o?JSON.stringify(o,(kk,v)=>v&&v.isTexture?v.uuid:v):"");let m=MATC.get(k);if(!m){const q=Object.assign({color,roughness:.62,metalness:0},o||{}),ty=q.toy;delete q.toy;m=new THREE.MeshStandardMaterial(q);if(ty)JDM.toy(m);MATC.set(k,m)}return m}
+function M(color,o){const k=color+"|"+(o?JSON.stringify(o,(kk,v)=>v&&v.isTexture?v.uuid:v):"");let m=MATC.get(k);if(!m){const q=Object.assign({color,roughness:.62,metalness:0},o||{}),ty=q.toy;delete q.toy;m=new THREE.MeshStandardMaterial(q);if(ty)JDM.toy(m,ty);MATC.set(k,m)}return m}
 function geo(key,make){let g=GEO.get(key);if(!g){g=make();GEO.set(key,g)}return g}
 function mk(g,m,x,y,z,parent){const ms=new THREE.Mesh(g,m);ms.position.set(x||0,y||0,z||0);ms.castShadow=true;ms.receiveShadow=true;if(parent)parent.add(ms);return ms}
 const mt=c=>typeof c==="object"?c:M(c);
@@ -11546,11 +11546,11 @@ function upright(g){g.userData.up=true;return g}
 /* 換裝：每件裝備附一套衣服（頭飾→領口、手持→袖子、背飾→上衣、夥伴→褲子和鞋子） */
 const WEAR_REGION={head:"neck",hand:"sleeves",back:"torso",pet:"legs"};
 /* 這幾套衣服附有自己的領子，原本的領巾、葉子披肩要一起收起來；有戴頭飾時，以頭飾附的領口為準 */
-const WEAR_ALSO={mg3:"neck",mg4:"neck",mg5:"neck",cp5:"neck",cp6:"neck"};
+const WEAR_ALSO={mg3:"neck",mg4:"neck",mg5:"neck",cp5:"neck",cp6:"neck",mg10:"neck",mg11:"neck",pl11:"neck"};
 function wearRegions(worn){const own={},W=worn.filter(it=>JDM.has("wear_"+it.id));for(const it of W)own[WEAR_REGION[it.slot]]=it.id;for(const sl of ["back","hand","pet","head"])for(const it of W){const r=WEAR_ALSO[it.id];if(it.slot===sl&&r&&!own[r])own[r]=it.id}return own}
 /* 手臂的姿勢：[往前抬 x, 往外張 z]。左手、右手；拿不同的道具時右手姿勢不同 */
 const HERO_POSE={pilot:[[-.1,-.52],[-.62,.56]],captain:[[-.1,-.54],[-.3,.66]],mage:[[-.1,-.56],[-.42,.98]]};
-const HAND_POSE={mg3:[-.42,.98],mg4:[-.42,.98],cp3:[-.72,.7],cp4:[-.7,.7],pl3:[-.5,.95],pl4:[-.2,1.15]};
+const HAND_POSE={mg3:[-.42,.98],mg4:[-.42,.98],cp3:[-.72,.7],cp4:[-.7,.7],pl3:[-.5,.95],pl4:[-.2,1.15],mg10:[-0.42, 0.98],cp10:[-0.42, 0.98],pl10:[-0.5, 1.0]};
 /* 這幾頂帽子沒有蓋住整個頭頂（或蓋法和預設的帽子不同），要換成完整的頭髮 */
 const HAIR_ALT={cp1:1,mg2:1,pl1:1,pl2:1};
 function makeKid(job,pose,eq){
@@ -11797,6 +11797,8 @@ function makeBear(pose){
  
 const PORTRAITS={},PCANVAS={};
 window.onJDModels=function(){for(const k in GTH)delete GTH[k];MYPORT.key="";playerJob=null;try{renderAll()}catch(e){}try{if(!$("#gear").hidden)Workshop.render()}catch(e){}};
+/* 惡魔島的模型載入後：補上地圖上的島、限定裝備的縮圖和身上的裝備 */
+window.onJDDemon=function(){MYPORT.key="";playerJob=null;try{DemonIsle.again()}catch(e){}try{renderAll()}catch(e){}try{if(!$("#gear").hidden)Workshop.render();Demon.refresh()}catch(e){}};
 async function buildPortraits(){
   if(!HAS3D)return false;
   let r;try{r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return false}
@@ -12861,7 +12863,7 @@ function initWorld(){
  
 function setActiveRegion(v){
   const newGrp=ensureGroup(grpOf(v));const prev=W3.activeReg;const G=layoutOf(v);const R=W3.regions[v];
-  decorateShore(W3,G);Isles.dress(W3,G);if(!FAMILY)ArenaModel.place(W3,G);W3.nodes.forEach((n,i)=>{const [x,y]=G.nodes[i];n.p.set(G.wx(x),LAND_Y,G.wz(y));n.g.position.copy(n.p);n.l=LEVELS[i]});
+  decorateShore(W3,G);Isles.dress(W3,G);if(!FAMILY)ArenaModel.place(W3,G);DemonIsle.place(W3,G,v);W3.nodes.forEach((n,i)=>{const [x,y]=G.nodes[i];n.p.set(G.wx(x),LAND_Y,G.wz(y));n.g.position.copy(n.p);n.l=LEVELS[i]});
   const o=new THREE.Object3D();WORLD_ORDER.forEach((u,k)=>{const Gu=layoutOf(u);Gu.nodes.forEach(([x,y],i)=>{o.position.set(Gu.wx(x),LAND_Y+.06,Gu.wz(y));o.scale.setScalar(u===v||grpOf(u)!==grpOf(v)?.001:1);o.updateMatrix();W3.discs.setMatrixAt(k*18+i,o.matrix)})});W3.discs.instanceMatrix.needsUpdate=true;
   if(prev&&prev!==v&&W3.regions[prev]){const P=W3.regions[prev];const wht=new THREE.Color(0xffffff);for(let k=0;k<P.dots.count;k++)P.dots.setColorAt(k,wht);P.dots.instanceColor.needsUpdate=true;P.beacon.visible=true;
     disposeGroup(P.props);P.props=null;queueStaticProps(prev)}
@@ -12986,6 +12988,7 @@ function updatePins(){
       t.el.classList.toggle("dim",!best);if(best)rects.push(best.r);put(t.el,s,best?best.dy:0)});
     const Bn=R.banner;const showB=R.root.visible&&(ov||fr!==v);const s=showB?proj(Math.abs(Math.sin(CAM.az))>.5?Bn.pc:Bn.p,0):null;if(!s){Bn.el.hidden=true}else{Bn.el.hidden=false;put(Bn.el,s)}}
   if(!FAMILY)ArenaModel.pin(W3,proj,put,hit);
+  DemonIsle.pin(W3,proj,put,hit);
   const lt=W3.lhItem;const ls=!ov&&fr===W3.activeReg&&CAM.r>W3.fitR*.57?proj(lt.p,0):null;if(!ls)lt.el.hidden=true;else{lt.el.hidden=false;size(lt.el);const r=[ls.x-lt.el._w/2,ls.y-lt.el._h,ls.x+lt.el._w/2,ls.y];lt.el.classList.toggle("dim",hit(r));put(lt.el,ls)}
 }
 function onFocusChange(){
@@ -13008,7 +13011,7 @@ function regionClick(v){Sound.sfx("tap");if(v===W3.activeReg&&rec()){if(isOvervi
 let hoverReg=null;
 function hoverRegion(v){if(hoverReg===v)return;if(hoverReg)W3.regions[hoverReg].banner.el.classList.remove("hover");hoverReg=v;if(v)W3.regions[v].banner.el.classList.add("hover")}
 const ray=window.THREE?new THREE.Raycaster():null,ndc=window.THREE?new THREE.Vector2():null;
-function pick(cx,cy){const r=W3.renderer.domElement.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1);ray.setFromCamera(ndc,W3.camera);const hit=ray.intersectObjects(W3.pickables.filter(o=>!o.userData.region||W3.regions[o.userData.region]?.root.visible),true)[0];if(W3.decor?.visible&&W3.arenaModel){const arenaHit=ray.intersectObject(W3.arenaModel.obj,true)[0];if(arenaHit&&(!hit||arenaHit.distance<hit.distance))return "arena"}if(!hit)return null;let o=hit.object;while(o&&!(o.userData&&(o.userData.lv||o.userData.region)))o=o.parent;if(!o)return null;return o.userData.lv||("R:"+o.userData.region)}
+function pick(cx,cy){const r=W3.renderer.domElement.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1);ray.setFromCamera(ndc,W3.camera);const hit=ray.intersectObjects(W3.pickables.filter(o=>!o.userData.region||W3.regions[o.userData.region]?.root.visible),true)[0];if(W3.decor?.visible&&W3.arenaModel){const arenaHit=ray.intersectObject(W3.arenaModel.obj,true)[0];if(arenaHit&&(!hit||arenaHit.distance<hit.distance))return "arena"}if(W3.decor?.visible&&W3.demonModel){const dh=ray.intersectObject(W3.demonModel.obj,true)[0];if(dh&&(!hit||dh.distance<hit.distance))return "demon"}if(!hit)return null;let o=hit.object;while(o&&!(o.userData&&(o.userData.lv||o.userData.region)))o=o.parent;if(!o)return null;return o.userData.lv||("R:"+o.userData.region)}
 let hovered=null;
 function hoverNode(id){if(hovered===id)return;if(hovered){const n=W3.nodes[LV[hovered].i];n.g.scale.setScalar(1);W3.pinEls[LV[hovered].i].classList.remove("hover")}hovered=id;if(id){const n=W3.nodes[LV[id].i];n.g.scale.setScalar(1.1);W3.pinEls[LV[id].i].classList.add("hover")}W3.dirty=true}
 function bindWorldInput(cv){
@@ -13019,14 +13022,14 @@ function bindWorldInput(cv){
     if(ptrs.size===1)down={x:e.clientX,y:e.clientY,moved:false,pan:e.button===2||e.shiftKey};
     else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2};if(down)down.moved=true}});
   cv.addEventListener("pointermove",e=>{
-    if(!ptrs.has(e.pointerId)){if(e.pointerType==="mouse"&&!hoverRAF){hoverRAF=requestAnimationFrame(()=>{hoverRAF=0;const id=pick(e.clientX,e.clientY);const isR=!!id&&id.startsWith("R:");hoverNode(isR||id==="arena"?null:id);hoverRegion(isR&&id!=="R:"+W3.activeReg?id.slice(2):null);cv.classList.toggle("hovering",!!id&&(!isR||id!=="R:"+W3.activeReg||isOverview()))})}return}
+    if(!ptrs.has(e.pointerId)){if(e.pointerType==="mouse"&&!hoverRAF){hoverRAF=requestAnimationFrame(()=>{hoverRAF=0;const id=pick(e.clientX,e.clientY);const isR=!!id&&id.startsWith("R:");hoverNode(isR||id==="arena"||id==="demon"?null:id);hoverRegion(isR&&id!=="R:"+W3.activeReg?id.slice(2):null);cv.classList.toggle("hovering",!!id&&(!isR||id!=="R:"+W3.activeReg||isOverview()))})}return}
     const prev=ptrs.get(e.pointerId);const dx=e.clientX-prev.x,dy=e.clientY-prev.y;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;CAM.r*=pinch.d/Math.max(1,d);pan(mx-pinch.mx,my-pinch.my);pinch={d,mx,my};return}
     if(!down)return;if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down.moved=true;cv.classList.add("dragging")}
     if(down.moved){if(down.pan)pan(dx,dy);else rot(dx,dy)}});
   const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);cv.classList.remove("dragging");W3.dirty=true;
     if(ptrs.size<2)pinch=null;
-    if(ptrs.size===0&&down){if(!down.moved&&e.type==="pointerup"){const id=pick(e.clientX,e.clientY);if(id==="arena")ACT.arenaOpen();else if(id&&id.startsWith("R:"))regionClick(id.slice(2));else if(id)flyToLevel(id,()=>openLevel(id))}down=null}};
+    if(ptrs.size===0&&down){if(!down.moved&&e.type==="pointerup"){const id=pick(e.clientX,e.clientY);if(id==="arena")ACT.arenaOpen();else if(id==="demon")ACT.demonOpen();else if(id&&id.startsWith("R:"))regionClick(id.slice(2));else if(id)flyToLevel(id,()=>openLevel(id))}down=null}};
   cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
   cv.addEventListener("pointerleave",()=>{if(!ptrs.size){hoverNode(null);hoverRegion(null);cv.classList.remove("hovering")}});
   cv.addEventListener("wheel",e=>{e.preventDefault();CAM.tw=null;CAM.r*=Math.exp(e.deltaY*.0012);applyCam()},{passive:false});
@@ -13066,10 +13069,10 @@ function renderLogbook(){
     <div class="zone-head z${z}"><div class="eyebrow">${esc(zone.unit)}</div><h3>${esc(zone.name)}・${esc(zone.title)}</h3></div>
     <ul class="lv-list">${rows}</ul>
     ${cta}
-    ${r&&!FAMILY?Arena.entry():""}
+    ${r&&!FAMILY?Arena.entry():""}${r?Demon.entry():""}
     <nav class="supply${FAMILY?" two":""}" aria-label="冒險道具">
       <button data-act="album" aria-label="郵票收藏冊 ${done}/18"><img src="./art/book.webp" alt="">郵票冊</button>
-      <button data-act="gearOpen" aria-label="裝備櫃 ${r?gearOwned(r).length:0}/24"><img src="./art/bag.webp" alt="">裝備櫃</button>
+      <button data-act="gearOpen" aria-label="裝備櫃 ${r?gearOwned(r).length:0}/${r?gearSeen(r).length:24}"><img src="./art/bag.webp" alt="">裝備櫃</button>
       ${FAMILY?"":`<button data-act="board">${TROPHY}排行榜</button>`}
     </nav>
     `;
@@ -13345,7 +13348,7 @@ async function teacherCall(fn,args,okMsg){try{const r=await gs(fn,T.token,...arg
 function teacherLogout(silent){T.token=null;T.loaded=false;T.records=[];T.me=null;T.accounts=[];if(T.tab==="acct")T.tab="students";try{sessionStorage.removeItem("jiande-teacher-token")}catch(e){}if(!silent){T.msg="已登出。";renderTeacher()}}
 function cleanRec(r){if(!r||typeof r!=="object"||!r.cls)return null;const ver=VERSIONS[r.ver]?r.ver:"h6";const VL=VERSIONS[ver].LV;const n=(x,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(+x)||0));const levels={};
   if(r.levels&&typeof r.levels==="object")for(const [id,v] of Object.entries(r.levels)){if(!VL[id]||!v||typeof v!=="object")continue;const Q=VL[id].q.length;levels[id]={best:n(v.best,0,Q),tries:n(v.tries,1,9999),pick:String(v.pick||"").replace(/[^0-3]/g,"").slice(0,Q),hints:n(v.hints,0,Q*3),first:n(v.first??v.best,0,Q),firstAt:+v.firstAt||+v.at||0,last:n(v.last??v.best,0,Q),at:+v.at||0}}
-  return{v:1,ver,cls:String(r.cls).slice(0,12),seat:String(n(r.seat,0,999)),name:String(r.name||"").slice(0,20),job:JOBS[r.job]?r.job:"explorer",levels,bonus:{done:!!(r.bonus&&r.bonus.done),tries:n(r.bonus&&r.bonus.tries,0,9999),at:+(r.bonus&&r.bonus.at)||0},updatedAt:+r.updatedAt||0}}
+  return{v:1,ver,cls:String(r.cls).slice(0,12),seat:String(n(r.seat,0,999)),name:String(r.name||"").slice(0,20),job:JOBS[r.job]?r.job:"explorer",levels,bonus:{done:!!(r.bonus&&r.bonus.done),tries:n(r.bonus&&r.bonus.tries,0,9999),at:+(r.bonus&&r.bonus.at)||0},updatedAt:+r.updatedAt||0,demon:Demon.clean(r.demon)}}
 function teacherRows(){
   const m=new Map();
   for(const d of T.records){const r=cleanRec(d.rec);if(!r)continue;const ex=m.get(d.key);const row=ex||{key:d.key,src:new Set()};row.rec=ex?mergeRecords(ex.rec,r):r;String(d.src||"sync").split("+").forEach(x=>x&&row.src.add(x));m.set(d.key,row)}
@@ -13384,9 +13387,9 @@ function renderTeacherInner(){
   const rows=T.cls==="all"?vall:vall.filter(r=>r.rec.cls===T.cls);
   const n=rows.length;const avgDone=n?rows.reduce((a,r)=>a+r.done,0)/n:0;const rated=rows.filter(r=>r.rate!=null);const avgRate=rated.length?rated.reduce((a,r)=>a+r.rate,0)/rated.length:null;const finished=rows.filter(r=>r.done===LEVELS.length).length;
   const label=c=>{const d=T.classes.find(x=>x.id===c);return d&&d.data&&d.data.label?`${c}（${d.data.label}）`:c};
-  const tabs=[["students","學生進度"],["lb","即時排行榜"],["items","題目分析"],["classes","班級設定"],["import","匯入回報碼"],["acct",tAdmin()?"教師帳號":"我的帳號"]].map(([k,t])=>`<button class="tab" role="tab" aria-selected="${T.tab===k}" data-act="ttab" data-tab="${k}">${t}</button>`).join("");
+  const tabs=[["students","學生進度"],["lb","即時排行榜"],["items","題目分析"],["demon","惡魔島"],["classes","班級設定"],["import","匯入回報碼"],["acct",tAdmin()?"教師帳號":"我的帳號"]].map(([k,t])=>`<button class="tab" role="tab" aria-selected="${T.tab===k}" data-act="ttab" data-tab="${k}">${t}</button>`).join("");
   let body="";
-  if(T.tab==="students")body=tStudents(rows,TV);else if(T.tab==="items")body=tItems(rows,TV);else if(T.tab==="classes")body=tClasses(all);else if(T.tab==="lb")body=tBoard();else if(T.tab==="acct")body=tAcct();else if(T.tab==="music"&&tAdmin())body=scorePlayer.admin();else body=tImport();
+  if(T.tab==="students")body=tStudents(rows,TV);else if(T.tab==="items")body=tItems(rows,TV);else if(T.tab==="demon")body=Demon.teacher(rows,TV);else if(T.tab==="classes")body=tClasses(all);else if(T.tab==="lb")body=tBoard();else if(T.tab==="acct")body=tAcct();else if(T.tab==="music"&&tAdmin())body=scorePlayer.admin();else body=tImport();
   const extra=`${verSel}<label class="sr" for="tCls">選擇班級</label><select class="input" id="tCls" style="width:auto;min-height:40px">${`<option value="all">全部班級</option>`+clsList.map(c=>`<option value="${esc(c)}" ${T.cls===c?"selected":""}>${esc(label(c))}</option>`).join("")}</select>
     <button class="btn btn-quiet btn-sm" data-act="t-refresh" ${T.busy?"disabled":""}>${T.busy?"更新中…":"重新整理"}</button>
     ${T.sheetUrl?`<a class="btn btn-quiet btn-sm" href="${esc(T.sheetUrl)}" target="_blank" rel="noopener">開啟試算表</a>`:""}
@@ -13506,8 +13509,8 @@ async function teacherDelete(key){T.confirm=null;await teacherCall("apiTeacherDe
 function csvCell(v){v=String(v??"");if(/^[=+@\-\t\r]/.test(v))v="'"+v;return /[\x22,\n]/.test(v)?`"${v.replace(/\x22/g,'""')}"`:v}
 async function teacherCSV(){
   const TV=VERSIONS[T.ver]||VER,LEVELS=TV.levels;const all=teacherRows().filter(r=>r.rec.ver===TV.id);const rows=T.cls==="all"?all:all.filter(r=>r.rec.cls===T.cls);
-  const head=["課本版本","班級代碼","座號","姓名","職業","完成關數","星星","首次答對率","看提示次數","隱藏挑戰","最後更新",...LEVELS.map(l=>`${pad2(l.i+1)} ${l.name}`)];
-  const lines=[head,...rows.map(r=>[TV.label,r.rec.cls,r.rec.seat,r.rec.name,JOBS[r.rec.job]?.name||"",r.done,r.stars,pct(r.rate),r.hints,r.bonus?"已達成":"",r.rec.updatedAt?new Date(r.rec.updatedAt).toLocaleString("zh-TW"):"",...LEVELS.map(l=>r.rec.levels[l.id]?r.rec.levels[l.id].best:"")])].map(a=>a.map(csvCell).join(",")).join("\n");
+  const head=["課本版本","班級代碼","座號","姓名","職業","完成關數","星星","首次答對率","看提示次數","隱藏挑戰","最後更新",...LEVELS.map(l=>`${pad2(l.i+1)} ${l.name}`),...Demon.csv(TV).head];
+  const lines=[head,...rows.map(r=>[TV.label,r.rec.cls,r.rec.seat,r.rec.name,JOBS[r.rec.job]?.name||"",r.done,r.stars,pct(r.rate),r.hints,r.bonus?"已達成":"",r.rec.updatedAt?new Date(r.rec.updatedAt).toLocaleString("zh-TW"):"",...LEVELS.map(l=>r.rec.levels[l.id]?r.rec.levels[l.id].best:""),...Demon.csv(TV).row(r.rec)])].map(a=>a.map(csvCell).join(",")).join("\n");
   const name=`島嶼小公民探險隊_${TV.label}_${T.cls==="all"?"全部班級":T.cls}_成績.csv`;
   if(saveFile(name,new Blob(["\uFEFF"+lines],{type:"text/csv;charset=utf-8"}))){toast("成績表已開始下載。");return}
   try{await navigator.clipboard.writeText(lines);toast("已把成績表複製到剪貼簿，可以直接貼到試算表。")}catch(e){toast("目前無法下載，請確認瀏覽器的下載設定。")}
@@ -13717,7 +13720,7 @@ window.addEventListener("resize",syncTopbarHeight);
 
  
 const GEAR_SLOTS={head:"頭飾",hand:"手持",back:"背飾",pet:"夥伴"};
-const GEAR_RAR={N:{name:"普通",w:62,c:"#3F8A55"},R:{name:"稀有",w:31,c:"#2F6FCC"},L:{name:"傳說",w:7,c:"#C9761F"}};
+const GEAR_RAR={N:{name:"普通",w:62,c:"#3F8A55"},R:{name:"稀有",w:31,c:"#2F6FCC"},L:{name:"傳說",w:7,c:"#C9761F"},D:{name:"魔島限定",w:0,c:"#8A3FD0"}};
 const GEAR_JOB={mage:"森林小法師",captain:"海島小船長",pilot:"天空飛行員"};
 const GEAR=[
   {id:"mg1",job:"mage",slot:"head",r:"N",name:"紅點蘑菇帽",desc:"像森林裡的紅蘑菇一樣圓滾滾，戴上它就能和小動物說話。"},
@@ -13743,7 +13746,19 @@ const GEAR=[
   {id:"pl5",job:"pilot",slot:"back",r:"N",name:"降落傘背包",desc:"拉一下紅色拉環，降落傘就會打開。"},
   {id:"pl6",job:"pilot",slot:"back",r:"R",name:"彩色滑翔翼",desc:"紅、橙、黃、藍條紋的滑翔翼，可以乘著上升氣流滑翔。"},
   {id:"pl7",job:"pilot",slot:"pet",r:"N",name:"小雲朵",desc:"跟著你飄來飄去的小白雲，還會害羞地臉紅。"},
-  {id:"pl8",job:"pilot",slot:"pet",r:"L",name:"黑面琵鷺",desc:"嘴巴像飯匙的黑面琵鷺，每年冬天飛來臺灣的稀客。"}
+  {id:"pl8",job:"pilot",slot:"pet",r:"L",name:"黑面琵鷺",desc:"嘴巴像飯匙的黑面琵鷺，每年冬天飛來臺灣的稀客。"},
+  {id:"mg9",job:"mage",slot:"head",r:"D",name:"暗月魔角帽",desc:"月亮睡著的晚上才會出現的魔法帽，兩支彎彎的大角能聽見星星說話。"},
+  {id:"mg10",job:"mage",slot:"hand",r:"D",name:"幽火提燈杖",desc:"新月形的杖頭掛著一盞提燈，紫色的幽火不怕風吹也不怕雨淋。"},
+  {id:"mg11",job:"mage",slot:"back",r:"D",name:"蝙蝠披風翼",desc:"展開來比人還寬的蝙蝠翅膀，中間還趴著一隻愛睏的小蝙蝠。"},
+  {id:"mg12",job:"mage",slot:"pet",r:"D",name:"紫焰小黑貓",desc:"坐在魔法書上飛來飛去的小黑貓，尾巴尖的紫色火焰摸起來一點也不燙。"},
+  {id:"cp9",job:"captain",slot:"head",r:"D",name:"幽靈船長帽",desc:"從沉船裡漂上來的船長帽，上面的小幽靈會幫你看路。"},
+  {id:"cp10",job:"captain",slot:"hand",r:"D",name:"深海船錨",desc:"沉在海底一百年的大船錨，長滿藤壺，還會發出青綠色的光。"},
+  {id:"cp11",job:"captain",slot:"back",r:"D",name:"章魚觸手背包",desc:"一隻愛撒嬌的章魚抱住你的背不肯下來，八隻腳都能幫忙拿東西。"},
+  {id:"cp12",job:"captain",slot:"pet",r:"D",name:"提燈鮟鱇魚",desc:"頭上掛著小燈籠的深海魚，牙齒看起來很兇，其實膽子很小。"},
+  {id:"pl9",job:"pilot",slot:"head",r:"D",name:"龍角飛行盔",desc:"做成龍頭樣子的飛行盔，戴上去就能聽懂雷聲在說什麼。"},
+  {id:"pl10",job:"pilot",slot:"hand",r:"D",name:"龍焰火炬",desc:"龍爪緊緊抓住的一團火焰，飛得再快也吹不熄。"},
+  {id:"pl11",job:"pilot",slot:"back",r:"D",name:"小龍翅膀",desc:"紅通通的龍翅膀加上一條帶尖刺的尾巴，轉彎的時候尾巴會先甩出去。"},
+  {id:"pl12",job:"pilot",slot:"pet",r:"D",name:"火龍寶寶",desc:"剛從火山蛋裡探出頭的小火龍，還捨不得離開蛋殼，打嗝的時候會冒出小火苗。"}
 ];
 const GEAR_BY=Object.fromEntries(GEAR.map(g=>[g.id,g]));
  
@@ -13767,12 +13782,14 @@ function gearOf(r){if(!r)return null;let g=r.gear;if(!g||typeof g!=="object")g=r
 function gearOwned(r){const g=gearOf(r);return g?Object.keys(g.own).filter(id=>GEAR_BY[id]):[]}
 function myEq(r){r=r||rec();if(!r)return {};const g=gearOf(r),J=gBase(r.job),e=g.eq[J]||{},out={};for(const s in GEAR_SLOTS){const id=e[s],it=GEAR_BY[id];if(it&&g.own[id]&&it.job===J&&it.slot===s)out[s]=id}return out}
 function eqSig(eq){return Object.keys(GEAR_SLOTS).map(s=>eq&&eq[s]||"-").join(".")}
-function gearMergeFE(a,b){a=a&&typeof a==="object"?migGear(clone(a)):{};b=b&&typeof b==="object"?migGear(clone(b)):{};const n=(+b.t||0)>(+a.t||0)?b:a;const out={own:{},eq:clone(n.eq||{}),p:+n.p||0,cd:n.cd||"",cn:+n.cn||0,gd:n.gd||"",t:+n.t||0};
+function gearMergeFE(a,b){a=a&&typeof a==="object"?migGear(clone(a)):{};b=b&&typeof b==="object"?migGear(clone(b)):{};const n=(+b.t||0)>(+a.t||0)?b:a;const out={own:{},eq:clone(n.eq||{}),p:+n.p||0,cd:n.cd||"",cn:+n.cn||0,gd:n.gd||"",t:+n.t||0,dp:+n.dp||0};
   for(const src of [a.own||{},b.own||{}])for(const [id,t] of Object.entries(src)){const v=+t||0;out.own[id]=id in out.own?Math.min(out.own[id]||v,v||out.own[id]):v}return out}
  
 function gearShare(r){if(!r)return;const all=[r,...Object.values(STORE.profiles||{}).filter(p=>p&&p!==r&&p.cls===r.cls&&String(p.seat)===String(r.seat))];
   let U=null;for(const p of all)U=U?gearMergeFE(U,gearOf(p)):clone(gearOf(p));for(const p of all)p.gear=clone(U)}
-function gearPool(r){const g=gearOf(r),J=gBase(r.job);const mine=GEAR.filter(x=>x.job===J&&!g.own[x.id]);return mine.length?mine:GEAR.filter(x=>!g.own[x.id])}
+function gearPool(r){const g=gearOf(r),J=gBase(r.job);const all=GEAR.filter(x=>x.r!=="D"&&!g.own[x.id]),mine=all.filter(x=>x.job===J);return mine.length?mine:all}
+/* 魔島限定裝備只給五、六年級看（低年級拿不到，不要讓他們以為漏掉了） */
+function gearSeen(r){const g=gearOf(r),open=Demon.has(r.ver)||Object.keys(g&&g.own||{}).some(id=>GEAR_BY[id]?.r==="D");return GEAR.filter(x=>x.r!=="D"||open)}
 function gearPick(pool,boost){const w=x=>GEAR_RAR[x.r].w*(x.r==="N"?1:boost||1);let tot=0;for(const x of pool)tot+=w(x);let t=Math.random()*tot;for(const x of pool){t-=w(x);if(t<=0)return x}return pool[pool.length-1]}
 function gearRoll(kind,mult){const r=rec();if(!r)return null;const pool=gearPool(r);if(!pool.length)return null;const g=gearOf(r);
   let ch=kind==="chest"?1:(GEAR_CFG[kind]||0)*(mult||1)*Stats.dropMult(r);
@@ -13784,7 +13801,7 @@ function gearEquip(id){const r=rec();if(!r)return;const it=GEAR_BY[id],g=gearOf(
   if(it.job!==J){toast(`要換成「${GEAR_JOB[it.job]}」才能穿上這件裝備。`);return}
   const e=g.eq[J]=g.eq[J]||{};const on=e[it.slot]===id;if(on)delete e[it.slot];else e[it.slot]=id;g.t=Date.now();r.updatedAt=Date.now();gearShare(r);saveLocal();queueSync();
   Sound.sfx("tap");toast(on?`已卸下「${it.name}」。`:`穿上「${it.name}」了！`);renderAll();gearRefreshUI()}
-function gearRefreshUI(){if(!$("#gear").hidden)renderGear();if(P&&!$("#play").hidden&&typeof renderPlayInner==="function")renderPlayInner();const pp=$("#gearPop");if(!pp.hidden&&pp._it)gearPopFill()}
+function gearRefreshUI(){if(!$("#gear").hidden)renderGear();Demon.refresh();if(P&&!$("#play").hidden&&typeof renderPlayInner==="function")renderPlayInner();const pp=$("#gearPop");if(!pp.hidden&&pp._it)gearPopFill()}
  
 function gearShooter(SZ){if(!window.THREE)return null;let r;try{r=HAS3D?new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}):makeTurntable()}catch(e){return null}
   r.setPixelRatio(1);r.setSize(SZ,SZ,false);r.setClearColor(0,0);const sc=new THREE.Scene();
@@ -13806,9 +13823,9 @@ const toURL=c=>new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):null),"
 const GTH={},GTQ=new Set();let gthRun=false;
 const gtk=id=>id+"@"+(typeof Arena!=="undefined"?Arena.level(id):1);
  
-function gearThumbsFor(ids){for(const id of ids)if(GEAR_BY[id]&&!GTH[gtk(id)])GTQ.add(id);if(!gthRun&&GTQ.size)gthPump()}
+function gearThumbsFor(ids){const want=ids.filter(id=>GEAR_BY[id]&&!GTH[gtk(id)]);if(want.length){const seen=new Set(Object.keys(GTH).map(k=>k.split("@")[0])),rest=[...GTQ].filter(x=>!want.includes(x));want.sort((a,b)=>seen.has(b)-seen.has(a));GTQ.clear();for(const id of want.concat(rest))GTQ.add(id)}if(!gthRun&&GTQ.size)gthPump()}
 async function gthPump(){gthRun=true;await sleep(30);const S2=gearShooter(192);if(!S2){GTQ.clear();gthRun=false;return}
-  try{while(GTQ.size){const id=GTQ.values().next().value;GTQ.delete(id);const it=GEAR_BY[id];
+  try{while(GTQ.size){const id=GTQ.values().next().value;GTQ.delete(id);const it=GEAR_BY[id];if(it.r==="D"&&!JDM.has("item_"+id)){Demon.need();continue}
       const K=new THREE.Group(),H=new THREE.Group(),aL=new THREE.Group(),aR=new THREE.Group();H.position.set(0,1.42,0);aL.position.set(-.255,.97,0);aR.position.set(.255,.97,0);K.add(H,aL,aR);
       Workshop.build(it,{K,H,aL,aR,C:HEROC[it.job],girl:HEROC[it.job].girl,J:it.job,job:it.job,anims:[],thumb:true});
       const cv=S2.fit(K,{head:-.45,hand:-.55,back:Math.PI-.45,pet:it.id==="mg8"?-.9:.55}[it.slot],it.slot==="head"?.55:it.slot==="hand"?.5:.26);GTH[gtk(id)]=await toURL(cv);gearThumbSwap();await sleep(25)}}catch(e){}
@@ -13860,7 +13877,7 @@ if(STORE.current&&!STORE.profiles[STORE.current])STORE.current=null;
 useVersion((rec()&&rec().ver)||STORE.lastVer||"h6");
 {const r=rec();S.zone=r?LV[nextLevelId(r)||"L01"].z:0}
 STORE.music=false;
-Expedition.boot(); Arena.boot(); scorePlayer.boot();syncTopbarHeight();
+Expedition.boot(); Arena.boot(); Demon.boot(); scorePlayer.boot();syncTopbarHeight();
 renderInviteArt();renderAll();
 setStatus(rec()?"checking":"none");
 if(!rec())openLayer("invite");

@@ -75,19 +75,20 @@ const Expedition=(()=>{
  }
  function setRig(){
   if(!window.THREE||!rec()||document.hidden)return
-  const top=openStack.at(-1),gear=top==='gear',arena=top==='arena'
-  const host=arena?$('#arenaStudio'):gear?$('#gear .g-preview'):top==='play'&&P?.phase==='intro'?$('#placeModel'):null
+  const top=openStack.at(-1),gear=top==='gear',arena=top==='arena',loot=top==='demon'?Demon.state?.drop?.it:null
+  const host=arena?$('#arenaStudio'):loot?(JDM.has('item_'+loot.id)?$('#demonStudio'):null):gear?$('#gear .g-preview'):top==='play'&&P?.phase==='intro'?$('#placeModel'):null
   if(!host||!host.isConnected)return
   try{
    if(!rig)rig=createStudio()
    const {renderer,scene,camera,canvas}=rig
    const kit=gear?Workshop.preview():null
    const single=kit?.mode==='kit',hero=gear&&!single
-   const key=arena?'arena':gear?JSON.stringify(kit)+Arena.boostSig():VER.id+'|'+P.lv.id
+   const key=arena?'arena':loot?'loot:'+loot.id:gear?JSON.stringify(kit)+Arena.boostSig():VER.id+'|'+P.lv.id
    if(key!==rig.key){
     if(rig.pivot)disposeGroup(rig.pivot)
     let model
     if(arena)model=ArenaModel.build()
+    else if(loot)model=Workshop.model(loot)
     else if(!gear)model=landmark(P.lv)
     else if(single)model=Workshop.model(kit.item)
     else{const obj=makeKid(kit.job,'idle',kit.eq);model={obj,anims:obj.userData.anims}}
@@ -97,8 +98,8 @@ const Expedition=(()=>{
     const holder=new THREE.Group();holder.add(obj);holder.position.copy(center).negate();pivot.add(holder);scene.add(pivot)
     const dim=Math.max(sz.x,sz.y,sz.z,.015),d=dim*(hero?.531:.562)/Math.tan(Math.PI*.075)+sz.z*.34
     camera.position.set(0,0,d);camera.lookAt(0,0,0)
-    const back=kit?.item?.slot==='back',hand=kit?.item?.slot==='hand'
-    spin=arena?-.12:back?Math.PI-.41:single&&hand?-.72:single&&kit.item.id==='mg8'?-.85:hero?-.24:-.44
+    const back=(loot||kit?.item)?.slot==='back',hand=(loot||kit?.item)?.slot==='hand'
+    spin=arena?-.12:back?Math.PI-.41:(single||loot)&&hand?-.72:single&&kit.item.id==='mg8'?-.85:hero?-.24:-.44
     tilt=arena?.45:hero?.13:single?.24:.32
     drag=null;moved=false
     Object.assign(rig,{...model,pivot,key})

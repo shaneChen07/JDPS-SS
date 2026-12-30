@@ -13,6 +13,7 @@ const Workshop=(()=>{
    if(typeof GearFX!=="undefined"){if(lv>=2)GearFX.auto(B.root,lv,ctx.anims,it.slot==="head");if(GearFX.isFresh(it.id))GearFX.burst(B.root,lv,ctx.anims)}
    return B.root
   }
+  if(it.r==="D"){Demon.need();return}
   buildOld(it,ctx)
  }
  function buildOld(it,ctx){
@@ -144,18 +145,18 @@ const Workshop=(()=>{
  function render(){
   const r=rec();if(!r)return
   const box=$('#gearSheet'),{job,item}=preview(),eq=myEq(r),mine=job===gBase(r.job),own=gearOf(r).own
-  const inventory=GEAR.filter(g=>g.job===job),isWorn=it=>mine&&eq[it.slot]===it.id
+  const seen=gearSeen(r),inventory=seen.filter(g=>g.job===job),isWorn=it=>mine&&eq[it.slot]===it.id
   const focused=document.activeElement?.closest('#gearSheet button'),saved=focused?.dataset
-  const status=item?(isWorn(item)?'已穿戴':!own[pick]?'未取得，僅供試穿':!mine?'換成'+GEAR_JOB[job]+'就能穿戴':'已取得'):''
+  const status=item?(isWorn(item)?'已穿戴':!own[pick]?(item.r==='D'?'只在惡魔島掉落，現在可以先試穿':'未取得，僅供試穿'):!mine?'換成'+GEAR_JOB[job]+'就能穿戴':'已取得'):''
   const action=item&&own[pick]&&mine?`<button data-act="gearEquip" data-id="${pick}" class="btn btn-primary btn-sm">${isWorn(item)?'卸下':'穿上'}${item.name}</button>`:''
-  box.innerHTML=`<div class="cab-head"><h2 id="gearTitle">裝備櫃</h2><span>已收集 ${gearOwned(r).length} / ${GEAR.length}</span>${typeof Arena!=='undefined'?Arena.stoneLabel():''}
+  box.innerHTML=`<div class="cab-head"><h2 id="gearTitle">裝備櫃</h2><span>已收集 ${gearOwned(r).length} / ${seen.length}</span>${typeof Arena!=='undefined'?Arena.stoneLabel():''}
    <button class="btn btn-ghost btn-icon btn-sm" data-act="close" data-layer="gear" aria-label="關閉">✕</button></div>
    <div class="cab-tabs">${HERO_KEYS.map(j=>`<button data-act="gearTab" data-j="${j}" aria-pressed="${j===job}"><img src="${GASIsland.img(j)}" alt="">${GEAR_JOB[j]}</button>`).join('')}</div>
    <div class="bench">
     <div class="cab-show"><div class="g-preview"></div>
     <div class="gear-orbit" id="rotateHero"><button data-act="lookHero" aria-label="旋轉模型">↻ 旋轉</button><button data-act="resetHero">回正</button></div>
     <div class="cab-switch"><button data-act="gearView" data-mode="hero" aria-pressed="${mode==='hero'}">角色試穿</button><button data-act="gearView" data-mode="kit" aria-pressed="${mode==='kit'}" ${!item?'disabled':''}>單看道具</button></div></div>
-    <div class="cab-body"><div class="cab-items">${inventory.map(it=>`<button data-act="gearInspect" data-id="${it.id}" style="--rar:${GEAR_RAR[it.r].c}" aria-pressed="${pick===it.id}">${gearThumb(it)}<b>${it.name}</b><small>${own[it.id]&&typeof Arena!=='undefined'?(isWorn(it)?'穿戴 ':'')+'Lv.'+Arena.level(it.id):own[it.id]?'已取得':GEAR_RAR[it.r].name}</small></button>`).join('')}</div>
+    <div class="cab-body"><div class="cab-items">${inventory.map(it=>`<button data-act="gearInspect" data-id="${it.id}"${it.r==='D'?' class="lim"':''} style="--rar:${GEAR_RAR[it.r].c}" aria-pressed="${pick===it.id}">${gearThumb(it)}<b>${it.name}</b><small>${own[it.id]&&typeof Arena!=='undefined'?(isWorn(it)?'穿戴 ':'')+'Lv.'+Arena.level(it.id):own[it.id]?'已取得':GEAR_RAR[it.r].name}</small></button>`).join('')}</div>
      <div class="kit-notes" aria-live="polite">${item?`<h3>${item.name}<small>${GEAR_RAR[item.r].name}・${GEAR_SLOTS[item.slot]}</small></h3><p>${item.desc}</p>${Stats.itemLine(item)}<div><b>${status}</b>${action}</div>${typeof Arena!=='undefined'?Arena.forgePanel(item,own[pick]):''}`:`<h3>${GEAR_JOB[job]}</h3><p>點選道具試穿，拖曳模型看背面。穿上道具能提高能力值；用升級石強化，道具外觀也會跟著改變。</p><div>${mine?'已穿戴　'+(Object.values(eq).map(id=>GEAR_BY[id].name).join('、')||'原始造型'):'正在預覽其他角色'}</div>${mine?Stats.panel(r):''}`}</div>
     </div></div>`
   gearThumbsFor(inventory.map(x=>x.id));Expedition.scheduleRig()
