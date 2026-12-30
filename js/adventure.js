@@ -119,7 +119,7 @@ const Expedition=(()=>{
      pivot.rotation.set(tilt,spin+(moved?0:Math.sin(t*.88)*.14),0,'XYZ')
      if(hero&&ud.H){
       ud.H.rotation.x=.03+Math.sin(t*1.75)*.032;ud.H.rotation.y=.1*Math.sin(t*1.12)
-      ud.aL.rotation.z=-.23-.04*Math.sin(t*2.8);ud.aR.rotation.z=ud.armZ+.035*Math.sin(t*2.8)
+      ud.aL.rotation.z=(ud.armLZ==null?-.23:ud.armLZ)-.04*Math.sin(t*2.8);ud.aR.rotation.z=ud.armZ+.035*Math.sin(t*2.8)
      }
      if(anims)for(const fn of anims)fn(t,interval*.001)
      renderer.render(scene,camera)

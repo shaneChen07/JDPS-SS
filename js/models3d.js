@@ -1,12 +1,12 @@
 'use strict'
 // 島嶼小公民探險隊：Blender 模型（models-data.js 由 Blender 匯出）
-// 位置是 12 位元量化後的差分整數（x、y、z 分三段），索引也是差分；法線在這裡算。
+// 第 3 版：位置 12 位元、法線 9 位元（八面體編碼）、陰影 6 位元、臉的顏色 6 位元，全部是差分整數；索引也是差分。
 // 名稱規則：spinX/spinY/spinZ/bob/sway/flap/pulse/flicker/orbit/hover:… 會動；@N、@N-M 表示強化等級 N（到 M）才出現。
 const JDM=(()=>{
- const Q=4095,GEO=new Map()
+ const Q=4095,QN=511,GEO=new Map()
  let D=null,ok=false
  // Apps Script 版的模型資料從 GitHub 載入：載到之後呼叫 reload()，遊戲再把角色重畫一次
- function load(){D=window.JD_MODELS||null;ok=!!(D&&D.v===2&&D.models&&window.THREE);GEO.clear()}
+ function load(){D=window.JD_MODELS||null;ok=!!(D&&D.v===3&&D.models&&window.THREE);GEO.clear()}
  load()
  function reload(){const was=ok;load();if(ok&&!was&&typeof window.onJDModels==='function')try{window.onJDModels()}catch(e){}}
  const has=name=>ok&&!!D.models[name]
@@ -17,32 +17,61 @@ const JDM=(()=>{
  function decode(p){
   const n=p.v.length/3,pos=new Float32Array(n*3),b=p.b
   let x=0,y=0,z=0
-  // 第 2 版：先全部 x、再全部 y、再全部 z，各自差分
+  // 先全部 x、再全部 y、再全部 z，各自差分
   for(let i=0;i<n;i++){x+=p.v[i];y+=p.v[n+i];z+=p.v[2*n+i];pos[3*i]=b[0]+x/Q*b[3];pos[3*i+1]=b[1]+y/Q*b[4];pos[3*i+2]=b[2]+z/Q*b[5]}
-  const m=p.i.length,idx=n>65535?new Uint32Array(m):new Uint16Array(m)
-  let k=0;for(let i=0;i<m;i++){k+=p.i[i];idx[i]=k}
   const g=new THREE.BufferGeometry()
   g.setAttribute('position',new THREE.BufferAttribute(pos,3))
-  g.setIndex(new THREE.BufferAttribute(idx,1))
-  if(p.a){
-   const col=new Float32Array(n*3);let a=0
-   for(let i=0;i<n;i++){a+=p.a[i];const v=.46+.54*Math.pow(Math.max(0,Math.min(1,a/63)),.85);col[3*i]=col[3*i+1]=col[3*i+2]=v}
+  if(p.i){const m=p.i.length,idx=n>65535?new Uint32Array(m):new Uint16Array(m);let k=0;for(let i=0;i<m;i++){k+=p.i[i];idx[i]=k}g.setIndex(new THREE.BufferAttribute(idx,1))}
+  if(p.n){
+   // 法線由 Blender 的曲面算好，面數少也很圓滑
+   const nor=new Float32Array(n*3);let u=0,v=0
+   for(let i=0;i<n;i++){
+    u+=p.n[i];v+=p.n[n+i]
+    let nx=u/QN*2-1,ny=v/QN*2-1;const nz=1-Math.abs(nx)-Math.abs(ny)
+    if(nz<0){const t=nx;nx=(1-Math.abs(ny))*(nx>=0?1:-1);ny=(1-Math.abs(t))*(ny>=0?1:-1)}
+    const l=Math.hypot(nx,ny,nz)||1;nor[3*i]=nx/l;nor[3*i+1]=ny/l;nor[3*i+2]=nz/l
+   }
+   g.setAttribute('normal',new THREE.BufferAttribute(nor,3))
+  }else g.computeVertexNormals()
+  if(p.a||p.c){
+   const col=new Float32Array(n*3);let a=0,r=0,gg=0,bb=0
+   for(let i=0;i<n;i++){
+    let v=1;if(p.a){a+=p.a[i];v=.5+.5*Math.pow(Math.max(0,Math.min(1,a/63)),.85)}
+    if(p.c){r+=p.c[i];gg+=p.c[n+i];bb+=p.c[2*n+i];col[3*i]=r/63*v;col[3*i+1]=gg/63*v;col[3*i+2]=bb/63*v}
+    else col[3*i]=col[3*i+1]=col[3*i+2]=v
+   }
    g.setAttribute('color',new THREE.BufferAttribute(col,3))
   }
-  g.computeVertexNormals();g.computeBoundingSphere()
+  g.computeBoundingSphere()
   return g
  }
- function material(i,level,ao){
-  const d=D.mats[i];let c=d.c
+ // 公仔質感：柔和的亮部（不會過曝變黃）、邊緣淡淡的光、金屬有假的天空反射
+ const TOY=`
+  {
+   vec3 V=normalize(vViewPosition),N=normalize(normal),U=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);
+   float fr=pow(1.-clamp(dot(N,V),0.,1.),3.);
+   vec3 c=gl_FragColor.rgb+diffuseColor.rgb*fr*.22;
+   if(metalnessFactor>.2){vec3 R=reflect(-V,N);float s=dot(R,U);c+=diffuseColor.rgb*metalnessFactor*(1.15*smoothstep(-.35,.75,s)+.28)+vec3(1.,.93,.75)*pow(clamp(s*.72+R.z*.5,0.,1.),14.)*.55;}
+   c*=vec3(.985,1.,1.06);
+   float m=max(c.r,max(c.g,c.b)),t=m<.72?m:.72+.28*(1.-exp(-(m-.72)*2.6));
+   c=mix(c*(t/max(m,1e-4)),vec3(t),smoothstep(.95,2.3,m)*.5);
+   c*=pow(max(max(c.r,max(c.g,c.b)),1e-4),.2);gl_FragColor.rgb=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88);
+  }`
+ const toyShader=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',TOY)}
+ function toy(m){if(m.isMeshStandardMaterial&&!m.userData.toy){m.userData.toy=true;m.onBeforeCompile=toyShader}return m}
+ function material(i,level,ao,own){
+  const d=D.mats[i];let c=own?0xFFFFFF:d.c
   const o={roughness:d.r,metalness:d.m}
   if(d.e!=null){o.emissive=d.e;o.emissiveIntensity=d.ek}
   if(d.o!=null&&d.o<1){o.transparent=true;o.opacity=d.o;o.depthWrite=false}
   if(d.ds)o.side=THREE.DoubleSide
   if(d.flat)o.flatShading=true
-  if(d.role==='trim'&&level>=2){c=TRIM[level];o.metalness=.6;o.roughness=.28;o.emissive=TRIMGLOW[level];o.emissiveIntensity=level>=5?.55:level>=4?.32:level>=3?.2:.08}
+  if(d.m>.4){o.metalness=.5;o.roughness=.34}
+  if(d.role==='trim'&&level>=2){c=TRIM[level];o.metalness=.5;o.roughness=.28;o.emissive=TRIMGLOW[level];o.emissiveIntensity=level>=5?.55:level>=4?.32:level>=3?.2:.08}
   if(d.role==='gem'){if(level>=3)c=GEM[level];o.emissive=d.e!=null&&level<3?d.e:c;o.emissiveIntensity=level>=5?1.1:level>=4?.75:level>=3?.55:d.e!=null?d.ek:.06;o.roughness=.14;o.metalness=.15}
   if(d.role==='glow'||d.role==='aura'){o.transparent=true;o.blending=THREE.AdditiveBlending;o.depthWrite=false;o.opacity=d.o==null?.35:d.o;if(d.role==='aura')c=level>=5?0xFFB347:c}
   if(ao&&!o.transparent)o.vertexColors=true
+  o.toy=1
   return M(c,o)
  }
  const tierRe=/@(\d)(?:-(\d))?/
@@ -63,7 +92,7 @@ const JDM=(()=>{
     if(hide&&p.tag&&hide.has(p.tag.slice(0,p.tag.indexOf(':'))))return
     const key=name+'|'+i+'|'+j
     let geo=GEO.get(key);if(!geo){geo=decode(p);GEO.set(key,geo)}
-    const mesh=new THREE.Mesh(geo,material(p.m,level,!!p.a))
+    const mesh=new THREE.Mesh(geo,material(p.m,level,!!(p.a||p.c),!!p.c))
     mesh.castShadow=!(mesh.material.transparent);mesh.receiveShadow=true
     if(p.tag)mesh.name=p.tag
     g.add(mesh)
@@ -94,5 +123,5 @@ const JDM=(()=>{
    else if(kind==='orbit')anims.push(t=>{g.rotation.y=base.y+t*(sp||1.2)})
   })
  }
- return {get ok(){return ok},has,build,animate,decode,reload}
+ return {get ok(){return ok},has,build,animate,decode,reload,toy}
 })()

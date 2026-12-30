@@ -1,11 +1,14 @@
 'use strict'
 const Workshop=(()=>{
  let pick='',mode='hero'
+ // 單看道具時不畫背帶（背帶是配合身體做的）
+ const STRAPS=new Set(["torso"])
  function build(it,ctx){
   if(JDM.has("item_"+it.id)){
-   const lv=typeof Arena!=="undefined"?Arena.level(it.id):1,B=JDM.build("item_"+it.id,{level:lv})
+   const lv=typeof Arena!=="undefined"?Arena.level(it.id):1,B=JDM.build("item_"+it.id,{level:lv,hide:ctx.thumb?STRAPS:null})
    let host=it.slot==="head"?ctx.H:it.slot==="hand"?ctx.grip:ctx.K
    if(!host){host=upright(keep(new THREE.Group()));host.position.set(0,-.45,.05);ctx.aR.add(host)}
+   if(ctx.thumb&&it.id==="mg7")B.root.traverse(o=>{if(/^bob:fly/.test(o.name)){o.position.x*=.3;o.position.z*=.3;o.position.y*=.55}})
    host.add(B.root);JDM.animate(B,ctx.anims)
    if(typeof GearFX!=="undefined"){if(lv>=2)GearFX.auto(B.root,lv,ctx.anims,it.slot==="head");if(GearFX.isFresh(it.id))GearFX.burst(B.root,lv,ctx.anims)}
    return B.root

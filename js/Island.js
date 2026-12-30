@@ -11427,7 +11427,7 @@ const W3={on:false,soft:false,dirty:true,t:0,anims:[],pickables:[],nodes:[],inVi
 const HAS3D=(()=>{try{if(!window.THREE)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl")||c.getContext("experimental-webgl"))}catch(e){return false}})();
 const WX=x=>(x-500)/45, WZ=y=>(y-320)/45, LAND_Y=.55;
 const MATC=new Map(),GEO=new Map();
-function M(color,o){const k=color+"|"+(o?JSON.stringify(o,(kk,v)=>v&&v.isTexture?v.uuid:v):"");let m=MATC.get(k);if(!m){m=new THREE.MeshStandardMaterial(Object.assign({color,roughness:.62,metalness:0},o||{}));MATC.set(k,m)}return m}
+function M(color,o){const k=color+"|"+(o?JSON.stringify(o,(kk,v)=>v&&v.isTexture?v.uuid:v):"");let m=MATC.get(k);if(!m){const q=Object.assign({color,roughness:.62,metalness:0},o||{}),ty=q.toy;delete q.toy;m=new THREE.MeshStandardMaterial(q);if(ty)JDM.toy(m);MATC.set(k,m)}return m}
 function geo(key,make){let g=GEO.get(key);if(!g){g=make();GEO.set(key,g)}return g}
 function mk(g,m,x,y,z,parent){const ms=new THREE.Mesh(g,m);ms.position.set(x||0,y||0,z||0);ms.castShadow=true;ms.receiveShadow=true;if(parent)parent.add(ms);return ms}
 const mt=c=>typeof c==="object"?c:M(c);
@@ -11545,21 +11545,30 @@ function upright(g){g.userData.up=true;return g}
 /* Blender 模型的探險隊員；模型資料讀不到時改用下面的舊版程式模型 */
 /* 換裝：每件裝備附一套衣服（頭飾→領口、手持→袖子、背飾→上衣、夥伴→褲子和鞋子） */
 const WEAR_REGION={head:"neck",hand:"sleeves",back:"torso",pet:"legs"};
+/* 這幾套衣服附有自己的領子，原本的領巾、葉子披肩要一起收起來；有戴頭飾時，以頭飾附的領口為準 */
+const WEAR_ALSO={mg3:"neck",mg4:"neck",mg5:"neck",cp5:"neck",cp6:"neck"};
+function wearRegions(worn){const own={},W=worn.filter(it=>JDM.has("wear_"+it.id));for(const it of W)own[WEAR_REGION[it.slot]]=it.id;for(const sl of ["back","hand","pet","head"])for(const it of W){const r=WEAR_ALSO[it.id];if(it.slot===sl&&r&&!own[r])own[r]=it.id}return own}
+/* 手臂的姿勢：[往前抬 x, 往外張 z]。左手、右手；拿不同的道具時右手姿勢不同 */
+const HERO_POSE={pilot:[[-.1,-.52],[-.62,.56]],captain:[[-.1,-.54],[-.3,.66]],mage:[[-.1,-.56],[-.42,.98]]};
+const HAND_POSE={mg3:[-.42,.98],mg4:[-.42,.98],cp3:[-.72,.7],cp4:[-.7,.7],pl3:[-.5,.95],pl4:[-.2,1.15]};
+/* 這幾頂帽子沒有蓋住整個頭頂（或蓋法和預設的帽子不同），要換成完整的頭髮 */
+const HAIR_ALT={cp1:1,mg2:1,pl1:1,pl2:1};
 function makeKid(job,pose,eq){
   job=heroKey(job);eq=eq||{};
   if(!JDM.has("hero_"+job))return makeKidOld(job,pose,eq);
   const G=id=>{const it=GEAR_BY[id];return it&&it.job===job?it:null};
   const gH=G(eq.head),gA=G(eq.hand),gB=G(eq.back),gP=G(eq.pet),worn=[gH,gA,gB,gP].filter(Boolean);
   const lvOf=it=>typeof Arena!=="undefined"?Arena.level(it.id):1;
-  const hide=new Set(worn.filter(it=>JDM.has("wear_"+it.id)).map(it=>WEAR_REGION[it.slot]));
+  const own=wearRegions(worn),hide=new Set(Object.keys(own));
   const B=JDM.build("hero_"+job,{hide}),n=B.nodes,K=B.root,C=HEROC[job],cheer=pose==="cheer";
   const drop=o=>{if(o&&o.parent)o.parent.remove(o)};
-  if(gH)drop(n.hatDefault);if(gA)drop(n.handDefault);drop(cheer?n.mouthIdle:n.mouthCheer);
+  if(gH)drop(n.hatDefault);if(gA)drop(n.handDefault);drop(gH&&HAIR_ALT[gH.id]?n.hairHat:n.hairAlt);
+  if(cheer){drop(n.mouthIdle);drop(n.eyeL);drop(n.eyeR)}else{drop(n.mouthCheer);drop(n.eyesHappy)}
   const ctx={K,C,job,J:job,girl:C.girl,anims:[],H:n.head,aL:n.armL,aR:n.armR,grip:n.grip};
   for(const o of [n.head,n.armL,n.armR,n.grip,n.eyeL,n.eyeR])if(o)o.userData.keep=true;
   if(n.grip)n.grip.userData.up=true;
   JDM.animate(B,ctx.anims);
-  for(const it of worn){const W=JDM.build("wear_"+it.id,{level:lvOf(it)});if(!W)continue;JDM.animate(W,ctx.anims);
+  for(const it of worn){const W=JDM.build("wear_"+it.id,{level:lvOf(it),hide:new Set(Object.keys(own).filter(r=>own[r]!==it.id))});if(!W)continue;JDM.animate(W,ctx.anims);
     for(const c of [...W.root.children]){const host=/^(armL|armR|head)$/.test(c.name)&&n[c.name];if(host){c.position.set(0,0,0);c.quaternion.identity();host.add(c)}else K.add(c)}}
   const eyes=[n.eyeL,n.eyeR].filter(Boolean);
   ctx.anims.push(t=>{const c=(t+1.9)%4.8,open=.07+.93*Math.min(1,Math.abs(c-2.6)/.094);for(const e of eyes)e.scale.y=open});
@@ -11568,9 +11577,10 @@ function makeKid(job,pose,eq){
   for(const it of worn)Workshop.build(it,ctx);
   if(FX){GearFX.hero(K,top,ctx.anims,lit);GearFX.pulse(ctx.anims)}
   const aL=ctx.aL,aR=ctx.aR;
-  if(cheer){aL.rotation.z=-2.5;aR.rotation.z=2.5}else{aL.rotation.z=-.2;aL.rotation.x=.05;aR.rotation.z=.22;aR.rotation.x=-.3}
-  aR.children.forEach(c=>{if(c.userData.up)c.rotation.set(-aR.rotation.x,0,-aR.rotation.z)});
-  K.userData={aL,aR,H:ctx.H,job,anims:ctx.anims,armX:aR.rotation.x,armZ:aR.rotation.z};
+  const po=HERO_POSE[job],pR=gA&&HAND_POSE[gA.id]||po[1];
+  if(cheer){aL.rotation.set(-.1,0,-2.05);aR.rotation.set(-.15,0,1.8)}else{aL.rotation.set(po[0][0],0,po[0][1]);aR.rotation.set(pR[0],0,pR[1])}
+  aR.children.forEach(c=>{if(c.userData.up)c.quaternion.copy(aR.quaternion).conjugate()});
+  K.userData={aL,aR,H:ctx.H,job,anims:ctx.anims,cute:true,armX:aR.rotation.x,armZ:aR.rotation.z,armLX:aL.rotation.x,armLZ:aL.rotation.z};
   return K;
 }
 function makeKidOld(job,pose,eq){
@@ -11752,7 +11762,7 @@ const GEAR3D=(()=>{
     for(const s of [-1,1]){const wg=blob(g,.09,hexMul(w,.95),s*.09,.37,-.02,.35,.8,1.2)}ctx.anims.push(t=>{hd.rotation.x=Math.sin(t*1.2)*.25;hd.rotation.y=Math.sin(t*.7)*.3})}
   }})();
  
-const HERO_CAM={full:[[0,1.16,5.4],[0,1.16,0]],bust:[[0,1.5,2.8],[0,1.42,0]]};
+const HERO_CAM={full:[[0,1.12,4.75],[0,1.03,0]],bust:[[0,1.42,2.8],[0,1.33,0]]};
 function portraitShadow(){const t=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,"rgba(40,28,18,.42)");gr.addColorStop(.55,"rgba(40,28,18,.16)");gr.addColorStop(1,"rgba(40,28,18,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)});
   const m=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.15),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.004;return m}
 function makeBear(pose){
@@ -11786,7 +11796,7 @@ function makeBear(pose){
 
  
 const PORTRAITS={},PCANVAS={};
-window.onJDModels=function(){for(const k in GTH)delete GTH[k];for(const k in PCANVAS)delete PCANVAS[k];for(const k in PORTRAITS)delete PORTRAITS[k];playerJob=null;try{buildPortraits().then(()=>{try{renderAll()}catch(e){}})}catch(e){}try{renderAll()}catch(e){}try{if(!$("#gear").hidden)Workshop.render()}catch(e){}};
+window.onJDModels=function(){for(const k in GTH)delete GTH[k];MYPORT.key="";playerJob=null;try{renderAll()}catch(e){}try{if(!$("#gear").hidden)Workshop.render()}catch(e){}};
 async function buildPortraits(){
   if(!HAS3D)return false;
   let r;try{r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return false}
@@ -11810,22 +11820,20 @@ async function buildPortraits(){
   return true;
 }
 function avatarHTML(job,kind,cls){job=heroKey(job);const me=null;const p=me?{[kind]:me}:PORTRAITS[job];const j=JOBS[job]||JOBS.explorer;if(p&&p[kind])return `<img class="avatar-img ${kind} ${j.z} ${cls||""}" src="${p[kind]}" alt="" draggable="false">`;return avatarSVG(job)}
-const MYPORT={key:"",job:"",url:{}};let myportBusy=false;
+const MYPORT={key:"",job:"",url:{},cv:null};let myportBusy=false;
 function myPortKey(r){return heroKey(r.job)+"|"+eqSig(myEq(r))+"|"+Arena.boostSig()+"|"+(JDM.ok?1:0)}
 async function refreshMyPortrait(){
   const r=rec();if(!r||!HAS3D||myportBusy)return;const key=myPortKey(r);if(key===MYPORT.key)return;
-  const eq=myEq(r),job=heroKey(r.job);if(!Object.values(eq).some(Boolean)){MYPORT.key=key;MYPORT.job="";MYPORT.url={};try{renderAll()}catch(e){}return}
-  myportBusy=true;let rd;try{rd=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){myportBusy=false;MYPORT.key=key;return}
-  const SZ=384;rd.setPixelRatio(1);rd.setSize(SZ,SZ,false);rd.setClearColor(0x000000,0);const sc=new THREE.Scene();
-  sc.add(new THREE.HemisphereLight(0xFFF4E8,0x9C8B78,.66));const k1=new THREE.DirectionalLight(0xFFE6CC,1.08);k1.position.set(2.2,3.4,3.8);sc.add(k1);
-  const k2=new THREE.DirectionalLight(0xC4E2FF,.62);k2.position.set(-3,2.5,-3.5);sc.add(k2);const k3=new THREE.DirectionalLight(0xFFD8C4,.36);k3.position.set(-3,1.2,2.6);sc.add(k3);
-  const cam=new THREE.PerspectiveCamera(30,1,.1,50);sc.add(portraitShadow());
-  const shot=(obj,cp,look,rotY)=>{obj.rotation.y=rotY;sc.add(obj);cam.position.set(cp[0],cp[1],cp[2]);cam.lookAt(look[0],look[1],look[2]);rd.render(sc,cam);const c=document.createElement("canvas");c.width=c.height=SZ;c.getContext("2d").drawImage(rd.domElement,0,0);sc.remove(obj);return c};
-  const urls={};try{const FULL=HERO_CAM.full,BUST=HERO_CAM.bust;const cs={full:shot(makeKid(job,"idle",eq),...FULL,-.32),bust:shot(makeKid(job,"idle",eq),...BUST,-.2),cheer:shot(makeKid(job,"cheer",eq),...FULL,-.18)};
+  const eq=myEq(r),job=heroKey(r.job),bare=!Object.values(eq).some(Boolean);
+  if(bare&&!JDM.has("hero_"+job)){MYPORT.key=key;MYPORT.job="";MYPORT.url={};MYPORT.cv=null;try{renderAll()}catch(e){}return}
+  myportBusy=true;const S3=gearShooter(384);if(!S3){myportBusy=false;MYPORT.key=key;return}
+  const urls={};try{const cs={cheer:S3.fit(makeKid(job,"cheer",eq),-.18,.1)};MYPORT.cv=cs.cheer;
+    if(!bare){cs.full=S3.fit(makeKid(job,"idle",eq),-.32,.1);cs.bust=S3.shot(makeKid(job,"idle",eq),...HERO_CAM.bust,-.2)}
     for(const [m,c] of Object.entries(cs))urls[m]=await new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):""),"image/png"))}catch(e){}
-  rd.dispose();try{rd.forceContextLoss()}catch(e){}
+  S3.done();
   for(const u of Object.values(MYPORT.url))try{URL.revokeObjectURL(u)}catch(e){}
   MYPORT.key=key;MYPORT.job=job;MYPORT.url=urls;myportBusy=false;try{renderAll()}catch(e){}
+  if(urls.cheer)document.querySelectorAll(".done-art .avatar-img.cheer,.cert-figs .avatar-img.cheer").forEach(im=>{im.src=urls.cheer});
 }
 function myAvatarHTML(r,kind,cls){if(!r)return "";const job=heroKey(r.job);if(myPortKey(r)!==MYPORT.key)setTimeout(refreshMyPortrait,80);
   if(MYPORT.job===job&&MYPORT.url[kind]){const j=JOBS[job]||JOBS.explorer;return `<img class="avatar-img ${kind} ${j.z} ${cls||""}" src="${MYPORT.url[kind]}" alt="" draggable="false">`}
@@ -12633,15 +12641,15 @@ function mergeStatic(group){
     const m=o.material;if(Array.isArray(m)||m.map||m.transparent||m.metalness>.01||(m.emissive&&m.emissive.getHex()!==0)||m.side===THREE.DoubleSide)return;
     const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
-    const n=g.attributes.position.count,col=new Float32Array(n*3),vc=m.vertexColors&&g.attributes.color;for(let i=0;i<n;i++){const k=vc?vc.getX(i):1;col[i*3]=m.color.r*k;col[i*3+1]=m.color.g*k;col[i*3+2]=m.color.b*k}
-    const key=(m.flatShading?"f":"s")+Math.round(m.roughness*5);
-    let b=buckets.get(key);if(!b){b={pos:[],nor:[],col:[],flat:m.flatShading,rough:Math.round(m.roughness*5)/5};buckets.set(key,b)}
+    const n=g.attributes.position.count,col=new Float32Array(n*3),vc=m.vertexColors&&g.attributes.color;for(let i=0;i<n;i++){col[i*3]=m.color.r*(vc?vc.getX(i):1);col[i*3+1]=m.color.g*(vc?vc.getY(i):1);col[i*3+2]=m.color.b*(vc?vc.getZ(i):1)}
+    const key=(m.flatShading?"f":"s")+Math.round(m.roughness*5)+(m.userData.toy?"t":"");
+    let b=buckets.get(key);if(!b){b={pos:[],nor:[],col:[],flat:m.flatShading,toy:m.userData.toy,rough:Math.round(m.roughness*5)/5};buckets.set(key,b)}
     b.pos.push(g.attributes.position.array);b.nor.push(g.attributes.normal.array);b.col.push(col);drop.push(o);
   });
   drop.forEach(o=>o.parent.remove(o));
   const cat=arrs=>{let L=0;arrs.forEach(a=>L+=a.length);const out=new Float32Array(L);let off=0;arrs.forEach(a=>{out.set(a,off);off+=a.length});return out};
   for(const b of buckets.values()){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(cat(b.pos),3));g.setAttribute("normal",new THREE.BufferAttribute(cat(b.nor),3));g.setAttribute("color",new THREE.BufferAttribute(cat(b.col),3));
-    const ms=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:b.rough,flatShading:b.flat}));ms.castShadow=true;ms.receiveShadow=true;group.add(ms)}
+    const ms=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:b.rough,flatShading:b.flat}));if(b.toy)JDM.toy(ms.material);ms.castShadow=true;ms.receiveShadow=true;group.add(ms)}
   return group;
 }
 
@@ -12825,7 +12833,7 @@ function initWorld(){
   W3.anims.push((t,dt)=>{for(const c of clouds){c.position.x+=dt*.25;if(c.position.x>60)c.position.x=-60}});
    
   W3.anims.push(t=>{for(const n of W3.nodes){n.gem.rotation.y=t*1.1;n.gem.position.y=.762+Math.sin(t*2+n.l.i)*.047;n.star.rotation.y=t*1.5;if(n.ring.visible){const u=(t*.7)%1;n.ring.scale.setScalar(.8+u*.7);n.ring.material.opacity=.85*(1-u)}}
-    if(W3.player){const P=W3.player;P.position.y=W3.playerY+Math.abs(Math.sin(t*2.6))*.016;P.userData.H.rotation.y=Math.sin(t*.9)*.19;P.rotation.y=CAM.az;const w=!W3.soft&&t%6<1.2&&!P.userData.holding;const ud=P.userData;ud.aR.rotation.z=w?2.3+Math.sin(t*12)*.3:ud.armZ;ud.aR.rotation.x=w?0:ud.armX;if(ud.anims)for(const f of ud.anims)f(t)}});
+    if(W3.player){const P=W3.player;P.position.y=W3.playerY+Math.abs(Math.sin(t*2.6))*.016;P.userData.H.rotation.y=Math.sin(t*.9)*.19;P.rotation.y=CAM.az;const w=!W3.soft&&t%6<1.2&&!P.userData.holding;const ud=P.userData;if(ud.cute){const wv=!W3.soft&&t%6<1.2;ud.aL.rotation.z=wv?-2.0-Math.sin(t*12)*.28:ud.armLZ;ud.aL.rotation.x=wv?-.1:ud.armLX}else{ud.aR.rotation.z=w?2.3+Math.sin(t*12)*.3:ud.armZ;ud.aR.rotation.x=w?0:ud.armX}if(ud.anims)for(const f of ud.anims)f(t)}});
    
   const pins=$("#pins");
   W3.pinEls=LEVELS.map(l=>{const b=document.createElement("button");b.className=`pin z${l.z}`;b.dataset.act="level";b.dataset.id=l.id;b.dataset.fly="1";b.innerHTML=`<span class="pn">${l.i+1}</span><span class="nm">${esc(l.name)}</span><span class="ps"></span>`;
@@ -13283,7 +13291,7 @@ async function downloadCert(){
   g.fillStyle=ink;g.font=`64px ${disp}`;g.fillText("島嶼小公民探險隊　通關證書",W/2,260);
   g.font=`30px ${body}`;g.fillText(`${VER.pub}版${VER.sem}${VER.subj}　恭喜冒險者`,W/2,340);
   g.fillStyle=post;g.font=`104px ${disp}`;g.fillText(r.name,W/2,470);
-  if(PCANVAS[r.job])g.drawImage(PCANVAS[r.job].cheer,150,250,300,300);
+  const pc=MYPORT.job===heroKey(r.job)&&MYPORT.cv||PCANVAS[heroKey(r.job)]?.cheer;if(pc)g.drawImage(pc,150,250,300,300);
   if(PCANVAS.bear)g.drawImage(PCANVAS.bear.cheer,W-450,250,300,300);
   g.fillStyle=ink;g.font=`28px ${body}`;g.fillText(VER.cert[0],W/2,590);g.fillText(VER.cert[1],W/2,634);
   const date=rocDate(Math.max(...Object.values(r.levels).map(v=>v.at||0)));
@@ -13713,15 +13721,15 @@ const GEAR_RAR={N:{name:"普通",w:62,c:"#3F8A55"},R:{name:"稀有",w:31,c:"#2F6
 const GEAR_JOB={mage:"森林小法師",captain:"海島小船長",pilot:"天空飛行員"};
 const GEAR=[
   {id:"mg1",job:"mage",slot:"head",r:"N",name:"紅點蘑菇帽",desc:"像森林裡的紅蘑菇一樣圓滾滾，戴上它就能和小動物說話。"},
-  {id:"mg2",job:"mage",slot:"head",r:"R",name:"鹿角花冠",desc:"藤蔓編成的花冠，兩支小鹿角上開滿了小花。"},
+  {id:"mg2",job:"mage",slot:"head",r:"R",name:"鹿角花冠",desc:"藤蔓編成的花冠開滿小花，還長出兩支小鹿角。"},
   {id:"mg3",job:"mage",slot:"hand",r:"N",name:"橡實法杖",desc:"杖頭是一顆大橡實，敲一敲地面，種子就會發芽。"},
   {id:"mg4",job:"mage",slot:"hand",r:"R",name:"晶光水晶杖",desc:"彎彎的樹枝托著一顆會發光的藍水晶，夜裡也能照亮小路。"},
   {id:"mg5",job:"mage",slot:"back",r:"N",name:"種子背簍",desc:"竹編的小背簍，裝滿正在發芽的種子。"},
-  {id:"mg6",job:"mage",slot:"back",r:"R",name:"葉子翅膀",desc:"兩對大葉子做成的翅膀，風一吹就輕輕拍動。"},
+  {id:"mg6",job:"mage",slot:"back",r:"R",name:"葉子翅膀",desc:"三對大葉子做成的翅膀，風一吹就輕輕拍動。"},
   {id:"mg7",job:"mage",slot:"pet",r:"N",name:"螢火蟲小隊",desc:"三隻螢火蟲繞著你飛，尾巴一閃一閃。"},
   {id:"mg8",job:"mage",slot:"pet",r:"L",name:"臺灣藍鵲",desc:"長長的藍尾巴、紅紅的嘴，臺灣特有的森林精靈。"},
   {id:"cp1",job:"captain",slot:"head",r:"N",name:"潛水面鏡",desc:"推到額頭上的面鏡和呼吸管，隨時可以跳下海探險。"},
-  {id:"cp2",job:"captain",slot:"head",r:"R",name:"金星艦長帽",desc:"深藍色的艦長帽，帽簷鑲著金邊，中間有一顆白星。"},
+  {id:"cp2",job:"captain",slot:"head",r:"R",name:"金星艦長帽",desc:"深藍色的艦長帽，帽簷鑲著金邊，中間有一顆大金星。"},
   {id:"cp3",job:"captain",slot:"hand",r:"N",name:"黃銅望遠鏡",desc:"拉長三節鏡筒，遠方的燈塔也看得清清楚楚。"},
   {id:"cp4",job:"captain",slot:"hand",r:"R",name:"夜光羅盤",desc:"指針會發光的羅盤，在黑夜的海上也找得到方向。"},
   {id:"cp5",job:"captain",slot:"back",r:"N",name:"紅白救生圈",desc:"揹在身上的救生圈，出海安全第一。"},
@@ -13733,7 +13741,7 @@ const GEAR=[
   {id:"pl3",job:"pilot",slot:"hand",r:"N",name:"摺紙飛機",desc:"用一張白紙摺成，可以飛過整間教室。"},
   {id:"pl4",job:"pilot",slot:"hand",r:"R",name:"迷你熱氣球",desc:"紅黃相間的小熱氣球，在你手上輕輕飄著。"},
   {id:"pl5",job:"pilot",slot:"back",r:"N",name:"降落傘背包",desc:"拉一下紅色拉環，降落傘就會打開。"},
-  {id:"pl6",job:"pilot",slot:"back",r:"R",name:"彩色滑翔翼",desc:"一紅一黃的滑翔翼，可以乘著上升氣流滑翔。"},
+  {id:"pl6",job:"pilot",slot:"back",r:"R",name:"彩色滑翔翼",desc:"紅、橙、黃、藍條紋的滑翔翼，可以乘著上升氣流滑翔。"},
   {id:"pl7",job:"pilot",slot:"pet",r:"N",name:"小雲朵",desc:"跟著你飄來飄去的小白雲，還會害羞地臉紅。"},
   {id:"pl8",job:"pilot",slot:"pet",r:"L",name:"黑面琵鷺",desc:"嘴巴像飯匙的黑面琵鷺，每年冬天飛來臺灣的稀客。"}
 ];
@@ -13783,8 +13791,16 @@ function gearShooter(SZ){if(!window.THREE)return null;let r;try{r=HAS3D?new THRE
   sc.add(new THREE.HemisphereLight(0xFFF4E8,0x9C8B78,.66));const key=new THREE.DirectionalLight(0xFFE6CC,1.08);key.position.set(2.2,3.4,3.8);sc.add(key);const rim=new THREE.DirectionalLight(0xC4E2FF,.62);rim.position.set(-3,2.5,-3.5);sc.add(rim);const fill=new THREE.DirectionalLight(0xFFD8C4,.36);fill.position.set(-3,1.2,2.6);sc.add(fill);
   const cam=new THREE.PerspectiveCamera(30,1,.02,60);const grab=()=>{const c=document.createElement("canvas");c.width=c.height=SZ;c.getContext("2d").drawImage(r.domElement,0,0);return c};
   return{shot(obj,cp,look,rotY){obj.rotation.y=rotY;sc.add(obj);const sh=portraitShadow();sc.add(sh);cam.position.set(cp[0],cp[1],cp[2]);cam.lookAt(look[0],look[1],look[2]);r.render(sc,cam);const c=grab();sc.remove(obj);sc.remove(sh);return c},
-    fit(obj,rotY,el){el=el==null?.24:el;obj.rotation.y=rotY||0;sc.add(obj);obj.updateMatrixWorld(true);const b=typeof GearFX!=="undefined"?GearFX.box(obj):new THREE.Box3().setFromObject(obj);const ctr=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
-      const d=Math.max(sz.x,sz.y,sz.z)*.62/Math.tan(15*Math.PI/180)+Math.max(sz.x,sz.z)*.5;cam.position.set(ctr.x+d*.3,ctr.y+d*el,ctr.z+d*Math.sqrt(Math.max(.1,1-.09-el*el)));cam.lookAt(ctr);r.render(sc,cam);const c=grab();sc.remove(obj);return c},
+    fit(obj,rotY,el){el=el==null?.24:el;obj.rotation.y=rotY||0;sc.add(obj);obj.updateMatrixWorld(true);
+      const dz=new THREE.Vector3(.3,el,Math.sqrt(Math.max(.1,1-.09-el*el))).normalize(),X=new THREE.Vector3(0,1,0).cross(dz).normalize(),Y=dz.clone().cross(X).normalize(),P=[],v=new THREE.Vector3();
+      let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,fx=false;
+      const walk=o=>{if(o.userData&&(o.userData.fx||o.userData.fxShell)){fx=true;return}if(o.visible===false)return;
+        if(o.isMesh&&o.geometry&&o.geometry.attributes.position){const p=o.geometry.attributes.position,st=Math.max(1,Math.floor(p.count/260));
+          for(let i=0;i<p.count;i+=st){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const a=v.dot(X),b=v.dot(Y);P.push(a,b,v.dot(dz));a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}}
+        for(const c of o.children)walk(c)};
+      walk(obj);if(!P.length){P.push(0,0,0);a0=a1=b0=b1=0}
+      const ca=(a0+a1)/2,cb=(b0+b1)/2,T=Math.tan(15*Math.PI/180)*(fx?.76:.9);let D=.06;for(let i=0;i<P.length;i+=3)D=Math.max(D,Math.max(Math.abs(P[i]-ca),Math.abs(P[i+1]-cb))/T+P[i+2]);
+      const ctr=X.clone().multiplyScalar(ca).addScaledVector(Y,cb);cam.position.copy(ctr).addScaledVector(dz,D);cam.lookAt(ctr);r.render(sc,cam);const c=grab();sc.remove(obj);return c},
     done(){try{r.dispose();r.forceContextLoss()}catch(e){}}}}
 const toURL=c=>new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):null),"image/png"));
 const GTH={},GTQ=new Set();let gthRun=false;

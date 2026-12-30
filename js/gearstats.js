@@ -89,7 +89,7 @@ const Stats=(()=>{
  const fmt=o=>KEYS.filter(k=>o[k]).sort((a,b)=>o[b]-o[a]).map(k=>`${NAME[k]} +${o[k]}`).join('、')
  // 換裝：每件裝備附一套衣服（頭飾→領口、手持→袖子、背飾→上衣、夥伴→褲子和鞋子）
  const WEAR={mg1:'紅點蘑菇披肩',mg2:'花環領',mg3:'橡實護臂',mg4:'水晶長袖',mg5:'園丁吊帶褲',mg6:'葉精靈長袍',mg7:'夜光探險褲',mg8:'藍鵲燕尾紅靴',
-  cp1:'潛水服領口',cp2:'將軍高領',cp3:'捲袖護腕',cp4:'航海星圖袖',cp5:'救生員背心',cp6:'水手服',cp7:'海灘短褲拖鞋',cp8:'海龜長靴',
+  cp1:'潛水服領口',cp2:'將軍高領披風',cp3:'捲袖護腕',cp4:'航海星圖袖',cp5:'救生員背心',cp6:'水手服',cp7:'海灘短褲拖鞋',cp8:'海龜長靴',
   pl1:'彩虹針織圍巾',pl2:'太空領環',pl3:'摺紙學生袖',pl4:'熱氣球泡泡袖',pl5:'傘兵連身服',pl6:'賽車飛行夾克',pl7:'雲朵泡泡褲',pl8:'琵鷺羽毛裙'}
  const PART={head:'領口',hand:'袖子',back:'上衣',pet:'褲子和鞋子'}
  const GLOW=['','','金色光芒','碧藍光芒','紫晶光芒','日冕光芒']
@@ -98,7 +98,7 @@ const Stats=(()=>{
  function itemLine(it,short){
   const n=lv(it.id),now=item(it,n),nx=n<5?item(it,n+1):null,w=wearName(it)
   if(short)return `穿上後：${fmt(now)}${w?`・換上${w}`:''}`
-  return `<p class="g-istat"><b>穿上後</b>${fmt(now)}${nx?`<span>強化到 Lv.${n+1}：${fmt(nx)}・${GLOW[n+1]}</span>`:''}</p>${w?`<p class="g-wear"><b>換裝</b>${w}<span>（換掉${PART[it.slot]}；強化後衣服和道具都會發光）</span></p>`:''}`
+  return `<p class="g-istat"><b>穿上後</b>${fmt(now)}${nx?`<span>強化到 Lv.${n+1}：${fmt(nx)}・${GLOW[n+1]}</span>`:''}</p>${w?`<p class="g-outfit"><b>換裝</b>${w}<span>（換掉${PART[it.slot]}；強化後衣服和道具都會發光）</span></p>`:''}`
  }
  function panel(r){
   if(!r)return ''

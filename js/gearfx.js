@@ -81,7 +81,7 @@ const GearFX=(()=>{
   const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('normal',new THREE.BufferAttribute(nor,3))
   out.setIndex(new THREE.BufferAttribute(idx,1));out.computeBoundingSphere();return out
  }
- const SKIP=/^(eye[LR]|mouthIdle|mouthCheer)$/
+ const SKIP=/^(eye[LR]|eyesHappy|mouthIdle|mouthCheer)$/
  function shells(root,L,alpha,grow,power,scale){
   const groups=new Map()
   const walk=o=>{
@@ -140,26 +140,26 @@ const GearFX=(()=>{
  }
  // 角色全身的發光邊（在裝上道具之前呼叫，道具另外發光）
  // 頭上的發光邊淡一點，臉才看得清楚
- function body(K,level){if(level>=2)shells(K,Math.min(5,level),BODYA[Math.min(5,level)],.016,2.3,p=>p.name==='head'?.5:1)}
+ function body(K,level){if(level>=2)shells(K,Math.min(5,level),BODYA[Math.min(5,level)],.016,2.3,p=>p.name==='head'?.35:/^(hair|hat)/.test(p.name)?.75:1)}
  // 角色腳下：光環、符文圈、往上飄的光點；Lv.3 起有光柱，Lv.5 有大放射光
  function hero(K,level,anims,count){
   if(!(level>=2))return null
   tex();const L=Math.min(5,level),g=new THREE.Group();g.name='herofx';g.userData.keep=true;g.userData.fx=true;K.add(g)
   const k=Math.min(1,.6+.12*(count||1))
-  const disc=flat(TEX.glow,COL[L],.3*k,1.7);g.add(disc)
-  const ring=flat(TEX.ring,COL[L],.85*k,1.45,.03,normal);g.add(ring)
-  const rune=L>=3?flat(TEX.rune,COL[L],.6*k,1.15,.035,normal):null;if(rune)g.add(rune)
-  const back=sprite(TEX.glow,COL[L],(.06+.03*L)*k,1.9);back.position.set(0,.85,-.3);g.add(back)
+  const disc=flat(TEX.glow,COL[L],.3*k,2);g.add(disc)
+  const ring=flat(TEX.ring,COL[L],.85*k,1.72,.03,normal);g.add(ring)
+  const rune=L>=3?flat(TEX.rune,COL[L],.6*k,1.38,.035,normal):null;if(rune)g.add(rune)
+  const back=sprite(TEX.glow,COL[L],(.06+.03*L)*k,2.4);back.position.set(0,1.05,-.4);g.add(back)
   let col=null
   if(L>=3){
    const m=new THREE.MeshBasicMaterial({map:TEX.column,color:COL[L],transparent:true,opacity:[0,0,0,.14,.2,.28][L]*k,depthWrite:false,blending:add,side:THREE.DoubleSide})
-   col=new THREE.Mesh(new THREE.CylinderGeometry(.6,.68,1.9,28,1,true),m);col.position.y=.95;col.userData.o=m.opacity;col.renderOrder=3;g.add(col)
+   col=new THREE.Mesh(new THREE.CylinderGeometry(.8,.84,2.1,32,1,true),m);col.position.y=1.05;col.userData.o=m.opacity;col.renderOrder=3;g.add(col)
   }
   let rays=null
-  if(L>=5){rays=sprite(TEX.rays,HOT[L],.3,2.6);rays.position.set(0,.9,-.35);g.add(rays)}
+  if(L>=5){rays=sprite(TEX.rays,HOT[L],.3,3.1);rays.position.set(0,1.05,-.45);g.add(rays)}
   const motes=[]
   for(let i=0;i<[0,0,5,7,9,12][L];i++){
-   const s=sprite(i%2?TEX.star:TEX.glow,i%3?COL[L]:HOT[L],1,.08+.04*(i%3));const a=i*2.39996,r=.38+.22*((i*7)%5)/5
+   const s=sprite(i%2?TEX.star:TEX.glow,i%3?COL[L]:HOT[L],1,.08+.04*(i%3));const a=i*2.39996,r=.52+.26*((i*7)%5)/5
    s.userData.a=a;s.userData.r=r;s.userData.ph=(i*.37)%1;g.add(s);motes.push(s)
   }
   anims&&anims.push(t=>{
