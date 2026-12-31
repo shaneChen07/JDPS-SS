@@ -1,5 +1,5 @@
 'use strict'
-// 惡魔島的 3D 島嶼：停在五、六年級群島的外海，點一下就能登島（模型在 models-demon.js）
+// 惡魔島的 3D 島嶼：停在每一個課本群島的外海，點一下就能登島（模型在 models-demon.js）
 const DemonIsle=(()=>{
  let ver=null,G0=null
  // 找一塊空的海面：離關卡、海岸、燈塔和對戰島都夠遠，越靠近右上角越好

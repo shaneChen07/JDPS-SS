@@ -8,7 +8,7 @@
 /* ★ 遊戲後台：Apps Script 部署後、結尾是 /exec 的網址（換了部署網址才需要修改這一行） */
 window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv2CH_pna5Cc3Nx95YDlyyKbI-0YV4yDIgXsQMavrY62S3hrt1MMVN/exec";
 </script>
-<link rel="stylesheet" href="game.css?v=7a567a3a23">
+<link rel="stylesheet" href="game.css?v=72ef9d7bee">
 <style>
 #harborBoot{position:fixed;inset:0;display:grid;place-items:center;z-index:2147483645;font:600 17px/1.7 system-ui,sans-serif;color:#184b42;text-align:center;background:radial-gradient(ellipse at 11% 10%,#fff9cd,transparent 50%),linear-gradient(#ffdfbd,#fff3da 53%,#9fdccb 54%,#4cb2ad)}
 #harborBoot>div{margin:20px;padding:25px 32px 30px;max-width:32em;border:3px solid #fff8d0;border-radius:2rem;background:#fff8e8;box-shadow:0 6px 0 #b17d42,0 15px 36px #75471b35}
@@ -218,8 +218,8 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
       <li><b>升級石與強化</b>　對戰島至少兩人作答，總分最高且有得分的人各得 1 顆升級石；神秘寶箱也有機會開出升級石（每天最多 3 顆）。到裝備櫃選已取得的道具強化，成功率 Lv.1→2 是 90%、2→3 是 75%、3→4 是 55%、4→5 是 35%，失敗只會用掉升級石，等級不變。強化後外觀會依序變成金砂、碧浪、紫晶、日冕，最高 Lv.5。</li>
       <li><b>能力值</b>　穿上的道具會提高「幸運」（答題撿到裝備的機會）、「尋寶」（寶箱出現得更快、每天更多個）和「鑑寶」（寶箱開出升級石、稀有道具的機會）。道具等級越高加越多，每收集 4 件道具三項再各加 1。能力值不影響星星、郵票和排行榜。</li>
       <li><b>換裝與光芒</b>　每件裝備都附一套衣服：頭飾換領口、手持換袖子、背飾換上衣、夥伴換褲子和鞋子。強化後衣服和道具都會發光：Lv.2 金光、Lv.3 碧藍光、Lv.4 紫晶光、Lv.5 日冕光，腳下還會出現光環和光柱。</li>
-      <li><b>尋寶與試穿</b>　答題與過關都有機會得到裝備。看到倒數時，按「尋找寶箱」靠近，再按「開寶箱」。每個角色有 8 件專屬裝備（五、六年級另外有 4 件魔島限定裝備），在「裝備櫃」點道具就能試穿，也能拖曳旋轉。只有已取得的道具能按「穿上」並儲存。</li>
-      <li id="helpDemon"><b>惡魔島</b>（五、六年級）　從地圖或冒險日誌登島，自己選一個或好幾個單元，挑戰比闖關更難的題目，每個單元 10 題。每題可以聽一次「悄悄話」，作答後馬上看解說，答錯的題目可以用「只練錯題」再練一次。成績不影響星星和排行榜。</li>
+      <li><b>尋寶與試穿</b>　答題與過關都有機會得到裝備。看到倒數時，按「尋找寶箱」靠近，再按「開寶箱」。每個角色有 8 件專屬裝備，另外有 4 件只在惡魔島掉落的魔島限定裝備，在「裝備櫃」點道具就能試穿，也能拖曳旋轉。只有已取得的道具能按「穿上」並儲存。</li>
+      <li id="helpDemon"><b>惡魔島</b>　從地圖或冒險日誌登島，自己選一個或好幾個單元，挑戰比闖關更難的題目，每個單元 10 題。每題可以聽一次「悄悄話」，作答後馬上看解說，答錯的題目可以用「只練錯題」再練一次。成績不影響星星和排行榜。</li>
       <li><b>魔島限定裝備</b>　只有惡魔島才會掉落，每個角色 4 件。做滿 10 題、答對 6 題以上就有機會拿到，答對越多、題數越多機會越大；同一個單元當天重複練，機會會變低。連續 5 回合沒拿到，下一回合一定會掉落。</li>
       <li><b>證書：</b>集滿 18 枚郵票後，挑戰最後的隱藏關卡，就能領取通關證書。</li>
       <li id="helpSave"><b>換裝置接著玩</b>　在另一台裝置選同一本課本，輸入同樣的班級代碼、座號和姓名，就能找回進度。</li>
@@ -306,11 +306,11 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
    if(!r.ok)throw Object.assign(Error(r.error||'同步失敗。'),{service:true,status:r.status||503});
    return r.data;
  }
- window.GASIsland=Object.freeze({page,url:base,build:'7a567a3a23',instance:'jiande',rpc,
+ window.GASIsland=Object.freeze({page,url:base,build:'72ef9d7bee',instance:'jiande',rpc,
    audio:k=>Promise.resolve('music/'+k+'.mp3'),
    depart:()=>location.reload(),
    teaser:()=>({src:'video/asia-trailer.mp4',poster:'video/asia-poster.webp',thumb:'video/asia-thumb.webp'}),
-   demon:{bank:'js/demon-bank.js?v=7a567a3a23',models:'js/models-demon.js?v=7a567a3a23'},
+   demon:{bank:'js/demon-bank.js?v=72ef9d7bee',bank34:'js/demon-bank-34.js?v=72ef9d7bee',bank12:'js/demon-bank-12.js?v=72ef9d7bee',models:'js/models-demon.js?v=72ef9d7bee'},
    img:name=>'art/'+name+'.webp'+(/^(mage|captain|pilot)$/.test(name)?'?v=2':'')});
  window.addEventListener('error',e=>{window.__JD_ERR=(window.__JD_ERR||[]).concat(String(e.message||e))});
  window.addEventListener('load',()=>{
@@ -322,21 +322,21 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
  });
 })();
 </script>
-<script src="js/three.r128.min.js?v=7a567a3a23"></script>
-<script src="js/score.js?v=7a567a3a23"></script>
-<script src="js/arena-model.js?v=7a567a3a23"></script>
-<script src="js/arena.js?v=7a567a3a23"></script>
-<script src="js/isles.js?v=7a567a3a23"></script>
-<script src="js/workshop.js?v=7a567a3a23"></script>
-<script src="js/adventure.js?v=7a567a3a23"></script>
-<script src="js/turntable.js?v=7a567a3a23"></script>
-<script src="js/reef.js?v=7a567a3a23"></script>
-<script src="js/models-data.js?v=7a567a3a23"></script>
-<script src="js/models3d.js?v=7a567a3a23"></script>
-<script src="js/gearfx.js?v=7a567a3a23"></script>
-<script src="js/gearstats.js?v=7a567a3a23"></script>
-<script src="js/demon.js?v=7a567a3a23"></script>
-<script src="js/demon-isle.js?v=7a567a3a23"></script>
-<script src="js/Island.js?v=7a567a3a23"></script>
+<script src="js/three.r128.min.js?v=72ef9d7bee"></script>
+<script src="js/score.js?v=72ef9d7bee"></script>
+<script src="js/arena-model.js?v=72ef9d7bee"></script>
+<script src="js/arena.js?v=72ef9d7bee"></script>
+<script src="js/isles.js?v=72ef9d7bee"></script>
+<script src="js/workshop.js?v=72ef9d7bee"></script>
+<script src="js/adventure.js?v=72ef9d7bee"></script>
+<script src="js/turntable.js?v=72ef9d7bee"></script>
+<script src="js/reef.js?v=72ef9d7bee"></script>
+<script src="js/models-data.js?v=72ef9d7bee"></script>
+<script src="js/models3d.js?v=72ef9d7bee"></script>
+<script src="js/gearfx.js?v=72ef9d7bee"></script>
+<script src="js/gearstats.js?v=72ef9d7bee"></script>
+<script src="js/demon.js?v=72ef9d7bee"></script>
+<script src="js/demon-isle.js?v=72ef9d7bee"></script>
+<script src="js/Island.js?v=72ef9d7bee"></script>
 </body>
 </html>

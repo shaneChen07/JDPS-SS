@@ -2028,6 +2028,10 @@ body.modal-open #toast{z-index:99}
 .dm-sheet .dm-pass figcaption{position:static;transform:none;justify-self:start;max-width:100%;white-space:normal;overflow:visible;font-size:1rem;line-height:1.45;padding:5px 14px;border-radius:14px}
 .dm-pass p{font-size:1.09rem;line-height:1.95;text-indent:2em}
 .dm-pass.poem p{text-indent:0}
+.dm-pass.own>div{display:grid;gap:2px}
+.dm-pass.own p{text-indent:0;margin:0}
+.dm-pass.own p.in{text-indent:2em}
+.dm-pass.own p.sig{text-align:right}
 .dm-hint{display:flex;align-items:center;gap:12px}
 .dm-hint img{width:74px;flex:none}
 .dm-hint p{flex:1;border-radius:15px;padding:10px 15px;background:#f1e7fb;color:#4a3264;font-size:1rem;line-height:1.65}
@@ -2132,3 +2136,53 @@ body.modal-open #toast{z-index:99}
  #demonPin:before{inset:-1px 0 -31px}
 }
 @media (prefers-reduced-motion:reduce){.dm-sky,.dm-isle,.dm-loot,.dm-fire.hot{animation:none}}
+/* ---------- 一、二年級：全部用注音字型。注音只有字的三分之一大，字要放大才看得清楚 ---------- */
+body.zy #demon :not(svg,svg *,.ico,.ico *,.num,.dm-no,.dm-tick,.k){font-family:"JDBpmf",var(--f-display),var(--f-body)!important;font-synthesis:none}
+body.zy #demon .dm-title h2{font-size:clamp(2.3rem,5vw,3.2rem);letter-spacing:.02em}
+body.zy #demon .dm-title p,body.zy #demon .dm-say p{font-size:clamp(1.1rem,1.8vw,1.2rem);line-height:1.75;font-weight:400}
+body.zy #demon .eyebrow{font-size:1.05rem;letter-spacing:.04em}
+body.zy #demon .dm-box h3,body.zy #demon .dm-shelf h3{font-size:1.4rem;font-weight:400}
+body.zy #demon .dm-box h3 small,body.zy #demon .dm-shelf h3 small{font-size:1.05rem;font-weight:400}
+body.zy #demon .dm-units{grid-template-columns:repeat(auto-fill,minmax(min(236px,100%),1fr))}
+body.zy #demon .dm-units.few{grid-template-columns:minmax(0,1fr)}
+body.zy #demon .dm-ut b{font-size:1.3rem;font-weight:400;line-height:1.45;text-wrap:balance}
+body.zy #demon .dm-units.few .dm-dots s{max-width:30px}
+body.zy #demon .dm-ut small{font-size:1.05rem;font-weight:400}
+body.zy #demon .dm-nb{display:inline-block}
+body.zy #demon .dm-shelf li{font-size:1.05rem;font-weight:400;line-height:1.45}
+body.zy #demon .dm-shelf li span{text-wrap:balance}
+body.zy #demon .dm-shelf p,body.zy #demon .dm-note{font-size:1.08rem;line-height:1.8}
+body.zy #demon .link{font-size:1.1rem}
+body.zy #demon .dm-seg button{font-size:1.12rem;font-weight:400}
+body.zy #demon .dm-seg small{font-size:1.05rem}
+body.zy #demon .btn{font-size:1.15rem;font-weight:400}
+body.zy #demon .dm-go .dm-start,body.zy #demon .dm-q .dm-start{font-size:1.25rem}
+body.zy #demon .dm-prog span{font-size:1.12rem;font-weight:400}
+body.zy #demon .dm-prog em{font-size:1.08rem}
+body.zy #demon .stem{font-size:clamp(24px,4.4vw,31px);line-height:1.65;font-weight:400}
+body.zy #demon .opt{font-size:clamp(20px,3.6vw,25px);line-height:1.5}
+body.zy #demon .dm-pass p{font-size:clamp(20px,3.4vw,24px);line-height:1.85;text-indent:3em}
+body.zy #demon :is(.dm-pass.poem,.dm-pass.own) p{text-indent:0}
+body.zy #demon .dm-pass.own p.in{text-indent:3em}
+body.zy #demon .mat figcaption,body.zy #demon .dm-pass figcaption{font-size:clamp(17px,2.6vw,20px);font-weight:400;line-height:1.6;letter-spacing:0}
+body.zy #demon .mat table{font-size:clamp(18px,3vw,21px)}
+body.zy #demon .mat ul,body.zy #demon .mat ol,body.zy #demon .mat li{font-size:clamp(18px,3vw,21px);line-height:1.85}
+body.zy #demon .dm-hint p,body.zy #demon .dm-fb p{font-size:clamp(18px,3vw,21px);line-height:1.75}
+body.zy #demon .dm-hint b{font-weight:400;color:#a8480c}
+body.zy #demon .dm-fb b{font-size:clamp(21px,3.4vw,25px);font-weight:400}
+body.zy #demon .dm-score h2{font-weight:400}
+body.zy #demon .dm-score .score small{font-size:1.25rem;font-weight:400}
+body.zy #demon .dm-lt>small{font-size:1.15rem;font-weight:400}
+body.zy #demon .dm-lt h3{font-weight:400}
+body.zy #demon .dm-lt p,body.zy #demon .dm-lt .g-chip,body.zy #demon .dm-la{font-size:1.1rem;font-weight:400;line-height:1.8}
+body.zy #demon .dm-by li{grid-template-columns:minmax(120px,300px) 64px minmax(60px,1fr) auto;font-size:1.15rem}
+body.zy #demon .dm-by b{font-weight:400}
+body.zy #demon .dm-by em{font-size:1.05rem;font-weight:400}
+body.zy #demon .dm-rev summary{font-size:1.25rem;font-weight:400;line-height:1.75}
+body.zy #demon .dm-rev p{font-size:1.15rem;line-height:1.8}
+body.zy #demon .dm-a{font-weight:400}
+@media (max-width:760px){
+ body.zy #demon .dm-by li{grid-template-columns:minmax(0,1fr) auto}
+ body.zy #demon .dm-shelf ul{grid-template-columns:repeat(2,1fr)}
+ body.zy #demon .dm-lt .g-chip{white-space:normal;font-size:1rem;line-height:1.7;border-radius:14px;padding:3px 12px}
+}
