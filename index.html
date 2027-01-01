@@ -8,7 +8,7 @@
 /* ★ 遊戲後台：Apps Script 部署後、結尾是 /exec 的網址（換了部署網址才需要修改這一行） */
 window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv2CH_pna5Cc3Nx95YDlyyKbI-0YV4yDIgXsQMavrY62S3hrt1MMVN/exec";
 </script>
-<link rel="stylesheet" href="game.css?v=b7a90618fb">
+<link rel="stylesheet" href="game.css?v=2d7275c43c">
 <style>
 #harborBoot{position:fixed;inset:0;display:grid;place-items:center;z-index:2147483645;font:600 17px/1.7 system-ui,sans-serif;color:#184b42;text-align:center;background:radial-gradient(ellipse at 11% 10%,#fff9cd,transparent 50%),linear-gradient(#ffdfbd,#fff3da 53%,#9fdccb 54%,#4cb2ad)}
 #harborBoot>div{margin:20px;padding:25px 32px 30px;max-width:32em;border:3px solid #fff8d0;border-radius:2rem;background:#fff8e8;box-shadow:0 6px 0 #b17d42,0 15px 36px #75471b35}
@@ -134,7 +134,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
       <p class="stat-line" id="inviteStats" hidden aria-live="polite"></p>
       <a class="zone-link" id="zoneLink" href="#"><span>家長親子區（免登入）</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
-    <button type="button" class="teaser-card" id="teaserCard" data-act="teaser" hidden><span class="tz-thumb"><img alt="" width="480" height="270" decoding="async"><i class="tz-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4C8.9 4.3 8 4.8 8 5.6Z" fill="currentColor"/></svg></i><em>NEW</em></span><span class="tz-text"><small id="teaserKind">前導影片</small><b id="teaserLine">惡魔島，準備好登島了嗎？</b></span></button>
+    <button type="button" class="teaser-card" id="teaserCard" data-act="teaser" hidden><span class="tz-thumb"><img alt="" width="480" height="270" decoding="async"><i class="tz-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4C8.9 4.3 8 4.8 8 5.6Z" fill="currentColor"/></svg></i><em>NEW</em></span><span class="tz-text"><small><span id="teaserKind">前導影片</span><span id="teaserKindPlays" data-plays="demon" data-pre="・" hidden></span></small><b id="teaserLine">惡魔島，準備好登島了嗎？</b></span></button>
     <button id="scoreMini" class="sound-mini" data-act="soundPanel" type="button"><span class="mini-disc" aria-hidden="true"><i></i></span><span><small>冒險原聲帶</small><b id="scoreMiniTitle">燈塔的約定</b></span><i class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></i></button>
     <div class="welcome-bottom"><span>© 2026 桃園市建德國小・煥文老師</span><button data-act="credits">版權說明</button></div>
   </div>
@@ -143,7 +143,7 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
 <div class="layer" id="teaser" hidden role="dialog" aria-modal="true" aria-labelledby="teaserTitle">
   <div class="sheet teaser-sheet">
     <button type="button" class="btn btn-ghost btn-icon btn-sm sheet-close" data-act="close" data-layer="teaser" aria-label="關閉">✕</button>
-    <div><div class="eyebrow" id="teaserTag">前導影片</div><h2 id="teaserTitle">惡魔島</h2></div>
+    <div class="teaser-head"><div><div class="eyebrow" id="teaserTag">前導影片</div><h2 id="teaserTitle">惡魔島</h2></div><span class="film-plays" id="teaserPlays" data-plays="demon" hidden></span></div>
     <video id="teaserVideo" controls playsinline preload="none"></video>
     <p class="err" id="teaserMsg" role="alert" hidden></p>
     <div class="teaser-foot"><p class="muted teaser-note" id="teaserNote"></p><div id="teaserMore"></div></div>
@@ -312,11 +312,11 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
    if(!r.ok)throw Object.assign(Error(r.error||'同步失敗。'),{service:true,status:r.status||503});
    return r.data;
  }
- window.GASIsland=Object.freeze({page,url:base,build:'b7a90618fb',instance:'jiande',rpc,
+ window.GASIsland=Object.freeze({page,url:base,build:'2d7275c43c',instance:'jiande',rpc,
    audio:k=>Promise.resolve('music/'+k+'.mp3'),
    depart:()=>location.reload(),
    video:'video/',
-   demon:{bank:'js/demon-bank.js?v=b7a90618fb',bank34:'js/demon-bank-34.js?v=b7a90618fb',bank12:'js/demon-bank-12.js?v=b7a90618fb',models:'js/models-demon.js?v=b7a90618fb'},
+   demon:{bank:'js/demon-bank.js?v=2d7275c43c',bank34:'js/demon-bank-34.js?v=2d7275c43c',bank12:'js/demon-bank-12.js?v=2d7275c43c',models:'js/models-demon.js?v=2d7275c43c'},
    img:name=>'art/'+name+'.webp'+(/^(mage|captain|pilot)$/.test(name)?'?v=2':'')});
  window.addEventListener('error',e=>{window.__JD_ERR=(window.__JD_ERR||[]).concat(String(e.message||e))});
  window.addEventListener('load',()=>{
@@ -328,21 +328,21 @@ window.ISLAND_API_URL = "https://script.google.com/macros/s/AKfycbzxm8FkgMygU5sv
  });
 })();
 </script>
-<script src="js/three.r128.min.js?v=b7a90618fb"></script>
-<script src="js/score.js?v=b7a90618fb"></script>
-<script src="js/arena-model.js?v=b7a90618fb"></script>
-<script src="js/arena.js?v=b7a90618fb"></script>
-<script src="js/isles.js?v=b7a90618fb"></script>
-<script src="js/workshop.js?v=b7a90618fb"></script>
-<script src="js/adventure.js?v=b7a90618fb"></script>
-<script src="js/turntable.js?v=b7a90618fb"></script>
-<script src="js/reef.js?v=b7a90618fb"></script>
-<script src="js/models-data.js?v=b7a90618fb"></script>
-<script src="js/models3d.js?v=b7a90618fb"></script>
-<script src="js/gearfx.js?v=b7a90618fb"></script>
-<script src="js/gearstats.js?v=b7a90618fb"></script>
-<script src="js/demon.js?v=b7a90618fb"></script>
-<script src="js/demon-isle.js?v=b7a90618fb"></script>
-<script src="js/Island.js?v=b7a90618fb"></script>
+<script src="js/three.r128.min.js?v=2d7275c43c"></script>
+<script src="js/score.js?v=2d7275c43c"></script>
+<script src="js/arena-model.js?v=2d7275c43c"></script>
+<script src="js/arena.js?v=2d7275c43c"></script>
+<script src="js/isles.js?v=2d7275c43c"></script>
+<script src="js/workshop.js?v=2d7275c43c"></script>
+<script src="js/adventure.js?v=2d7275c43c"></script>
+<script src="js/turntable.js?v=2d7275c43c"></script>
+<script src="js/reef.js?v=2d7275c43c"></script>
+<script src="js/models-data.js?v=2d7275c43c"></script>
+<script src="js/models3d.js?v=2d7275c43c"></script>
+<script src="js/gearfx.js?v=2d7275c43c"></script>
+<script src="js/gearstats.js?v=2d7275c43c"></script>
+<script src="js/demon.js?v=2d7275c43c"></script>
+<script src="js/demon-isle.js?v=2d7275c43c"></script>
+<script src="js/Island.js?v=2d7275c43c"></script>
 </body>
 </html>

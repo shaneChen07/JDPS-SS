@@ -11275,7 +11275,7 @@ function nicePass(p){return ""}
 function shareLinks(){return {stu:GASIsland.url,teacher:GASIsland.url+"?page=teacher",family:GASIsland.url+"?page=family"}}
 const teacherFns=new Set(['apiTeacherData','apiTeacherDelete','apiAddClass','apiDeleteClass','apiClassOwner','apiSaveSettings','apiAccountSave','apiAccountDelete','apiImportRecords','apiTeacherLogin','apiChangePassword'])
 function api(fn,args=[],key=""){return GASIsland.rpc(fn,args,key)}
-function gs(fn,...args){return api(fn,args,teacherFns.has(fn)||fn==='apiInit'||fn==='apiStats'?'':STORE.pass)}
+function gs(fn,...args){return api(fn,args,teacherFns.has(fn)||fn==='apiInit'||fn==='apiStats'||fn==='apiFilm'?'':STORE.pass)}
 function saveFile(name,blob){try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.rel="noopener";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}catch(e){return false}}
 let syncChain=Promise.resolve(),lastCheck=0
 async function refreshInfo(){
@@ -11301,7 +11301,7 @@ async function statsFetch(){
 }
 async function loadStats(force){
   if(STATS.busy||(!force&&document.hidden))return;STATS.busy=true;
-  try{const d=await statsFetch();if(d){STATS.d=d;STATS.t=Date.now();renderStats()}}catch(e){}finally{STATS.busy=false}}
+  try{const d=await statsFetch();if(d){STATS.d=d;STATS.t=Date.now();renderStats();if(d.films){playsShow(d.films);if(Object.values(playsPend()).some(n=>n>0))playsLater()}}}catch(e){}finally{STATS.busy=false}}
 function countUp(el,to,key){const from=STATS.shown[key]==null?Math.max(0,to-Math.min(to,30)):STATS.shown[key];STATS.shown[key]=to;
   if(from===to||matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=to.toLocaleString("zh-TW");return}
   const t0=performance.now(),dur=900;const step=t=>{const u=Math.min(1,(t-t0)/dur);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-u,3))).toLocaleString("zh-TW");if(u<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
@@ -13167,24 +13167,43 @@ function filmsReady(){
   const f=FILMS.find(x=>!x.done||x.ok);if(f&&!f.done)return;
   for(const id of ["teaserCard","mapTeaser"]){const e=document.getElementById(id);if(!e)continue;e.hidden=!f;if(!f)continue;
     e.dataset.film=f.id;e.setAttribute("aria-label",`播放${f.tag}：${f.title}`);e.querySelector("img").src=FILM_URL+f.thumb}
-  if(f){$("#teaserKind").textContent=f.tag;$("#teaserLine").textContent=f.line;$("#mapTeaserText").textContent=f.tag}
+  if(f){$("#teaserKindPlays").dataset.plays=f.id;playsShow();$("#teaserKind").textContent=f.tag;$("#teaserLine").textContent=f.line;$("#mapTeaserText").textContent=f.tag}
   if(typeof menuFilms==="function")menuFilms();
 }
 for(const f of FILMS){const im=new Image(),end=ok=>{f.ok=ok;f.done=true;filmsReady()};im.onload=()=>end(true);im.onerror=()=>end(false);im.src=FILM_URL+f.thumb}
+/* 播放次數：看滿 3 秒算 1 次（同一支影片 1 分鐘內只算 1 次），記在老師的試算表。連不上時先存在這台裝置，下次連上再補送 */
+const PLAYS={d:null,at:{},busy:false,off:false,timer:0,key:LS_KEY+"-plays",mem:{}},WATCH={id:"",t:0,last:null,ok:false};
+const playsText=id=>{const n=PLAYS.d&&+PLAYS.d[id];return n>0?`播放 ${n.toLocaleString("zh-TW")} 次`:""};
+function playsPend(){try{return JSON.parse(localStorage.getItem(PLAYS.key)||"{}")||{}}catch(e){return PLAYS.mem}}
+function playsSave(p){PLAYS.mem=p;try{localStorage.setItem(PLAYS.key,JSON.stringify(p))}catch(e){}}
+function playsShow(d){if(d&&typeof d==="object")PLAYS.d=d;document.querySelectorAll("[data-plays]").forEach(e=>{const t=playsText(e.dataset.plays);e.textContent=t&&(e.dataset.pre||"")+t;e.hidden=!t})}
+function playsAdd(id){const t=Date.now();if(t-(PLAYS.at[id]||0)<6e4)return;PLAYS.at[id]=t;const p=playsPend();p[id]=Math.min(99,(+p[id]||0)+1);playsSave(p);playsLater()}
+function playsLater(){clearTimeout(PLAYS.timer);PLAYS.timer=setTimeout(playsSend,400+Math.random()*(GASIsland.preview?0:7600))}
+async function playsSend(){
+  if(PLAYS.busy||PLAYS.off)return;PLAYS.busy=true;
+  try{for(const f of FILMS){let p=playsPend();const n=Math.min(20,+p[f.id]||0);if(!n)continue;
+    p[f.id]-=n;playsSave(p);
+    try{playsShow((await gs("apiFilm",f.id,n)).films)}
+    catch(e){p=playsPend();p[f.id]=Math.min(99,(+p[f.id]||0)+n);playsSave(p);if(/找不到這項操作/.test(String(e&&e.message)))PLAYS.off=true;break}
+  }}finally{PLAYS.busy=false}
+}
+function playsWatch(v){const id=v.dataset.film;if(WATCH.id!==id)Object.assign(WATCH,{id,t:0,last:null,ok:false});
+  const d=WATCH.last==null?0:v.currentTime-WATCH.last;WATCH.last=v.currentTime;if(WATCH.ok||v.paused)return;if(d>0&&d<2)WATCH.t+=d;if(WATCH.t>=3){WATCH.ok=true;playsAdd(id)}}
+$("#teaserVideo").addEventListener("timeupdate",e=>playsWatch(e.target));
 let teaserMusic=false;
 function openTeaser(id){
   const v=$("#teaserVideo"),on=filmsOn(),f=on.find(x=>x.id===id)||on[0];if(!v||!f)return;
   if($("#teaser").hidden){teaserMusic=!!STORE.music;if(teaserMusic&&ACT.music)ACT.music()}
-  $("#teaserTag").textContent=f.tag;$("#teaserTitle").textContent=f.title;$("#teaserNote").textContent=f.note;
+  $("#teaserTag").textContent=f.tag;$("#teaserTitle").textContent=f.title;$("#teaserNote").textContent=f.note;$("#teaserPlays").dataset.plays=f.id;playsShow();
   $("#teaserMore").innerHTML=on.filter(x=>x!==f).map(x=>`<button type="button" class="film-next" data-act="teaser" data-film="${x.id}">${filmThumb(x)}<span><small>${x.tag}・${x.time}</small><b>${x.title}</b></span></button>`).join("");
   const m=$("#teaserMsg");m.hidden=true;
   if(v.dataset.film!==f.id){v.pause();v.dataset.film=f.id;v.poster=FILM_URL+f.poster;v.src=FILM_URL+f.src}
   v.onerror=()=>{m.textContent="影片暫時無法播放，請確認網路連線後再試一次。";m.hidden=false};
-  v.onended=()=>v.load();
+  v.onended=()=>{WATCH.id="";v.load()};
   openLayer("teaser");try{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
 }
 /* 選單：影片縮圖、收藏進度（打開選單時更新） */
-function menuFilms(){const on=filmsOn();$("#menuFilms").hidden=!on.length;$("#mnFilms").innerHTML=on.map(f=>`<button type="button" data-act="teaser" data-film="${f.id}" role="menuitem">${filmThumb(f).replace("</i></span>",`</i><u>${f.time}</u></span>`)}<b>${f.id==="demon"?f.title+f.tag:f.tag}</b></button>`).join("")}
+function menuFilms(){const on=filmsOn();$("#menuFilms").hidden=!on.length;$("#mnFilms").innerHTML=on.map(f=>`<button type="button" data-act="teaser" data-film="${f.id}" role="menuitem">${filmThumb(f).replace("</i></span>",`</i><u>${f.time}</u></span>`)}<b>${f.id==="demon"?f.title+f.tag:f.tag}</b><small data-plays="${f.id}" hidden></small></button>`).join("");playsShow()}
 function menuSync(){
   const r=rec(),n=doneOf(r),all=LEVELS.length,set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
   set("mnAlbum",`${n}／${all} 枚`);set("mnGear",r?`${gearOwned(r).length}／${gearSeen(r).length} 件`:"試穿、強化");set("mnBoard",boardOff()?"暫不開放":"看同班名次");set("mnCert",n<all?`還差 ${all-n} 關`:"可以領取");
@@ -13409,7 +13428,7 @@ function tErr(e){const m=String(e&&e.message||e||"");if(/AUTH/.test(m)){teacherL
 async function loadTeacher(quiet){
   if(!T.token)return;T.busy=true;if(!quiet)renderTeacher();
   try{const d=await gs("apiTeacherData",T.token);
-    T.records=d.records||[];T.me=d.me||{role:"admin"};T.accounts=d.accounts||[];T.classes=(d.classes||[]).map(c=>({id:c.code,data:{label:c.label,owner:c.owner||""}}));T.settings=d.settings||{};S.settings=T.settings;if(tAdmin())S.classes=T.classes.map(c=>c.id);T.sheetUrl=d.sheetUrl||"";T.visits=d.visits||null;T.loaded=true;T.err="";T.at=Date.now()}
+    T.records=d.records||[];T.me=d.me||{role:"admin"};T.accounts=d.accounts||[];T.classes=(d.classes||[]).map(c=>({id:c.code,data:{label:c.label,owner:c.owner||""}}));T.settings=d.settings||{};S.settings=T.settings;if(tAdmin())S.classes=T.classes.map(c=>c.id);T.sheetUrl=d.sheetUrl||"";T.visits=d.visits||null;T.films=d.films||null;T.loaded=true;T.err="";T.at=Date.now()}
   catch(e){T.busy=false;tErr(e);return}
   T.busy=false;renderTeacher();
 }
@@ -13464,7 +13483,7 @@ function renderTeacherInner(){
     ${T.sheetUrl?`<a class="btn btn-quiet btn-sm" href="${esc(T.sheetUrl)}" target="_blank" rel="noopener">開啟試算表</a>`:""}
     <button class="btn btn-quiet btn-sm" data-act="csv">匯出 CSV</button><button class="btn btn-ghost btn-sm" data-act="t-logout">登出</button>`;
   el.innerHTML=`${head(extra)}
-    ${tWho()}${tVisits()}${T.at?`<p class="muted" style="font-size:13px;margin-top:-8px">成績儲存在 Google 試算表，每 30 秒自動更新。上次更新 ${fmtTime(T.at)}</p>`:""}
+    ${tWho()}${tVisits()}${tFilms()}${T.at?`<p class="muted" style="font-size:13px;margin-top:-8px">成績儲存在 Google 試算表，每 30 秒自動更新。上次更新 ${fmtTime(T.at)}</p>`:""}
     <div class="stats"><div class="stat"><b class="num">${n}</b><span>學生人數</span></div><div class="stat"><b class="num">${avgDone.toFixed(1)}</b><span>平均完成關數 / 18</span></div><div class="stat"><b class="num">${pct(avgRate)}</b><span>平均首次答對率</span></div><div class="stat"><b class="num">${finished}</b><span>完成全部 18 關</span></div></div>
     <div class="tabs" role="tablist">${tabs}</div>${T.msg?`<p class="note" role="status">${esc(T.msg)}</p>`:""}${body}`;
 }
@@ -13519,6 +13538,8 @@ function tClasses(all){
       <p class="note">教師後台的直接網址：在網頁應用程式網址後面加上 <b>?page=teacher</b><br><code style="overflow-wrap:anywhere">${esc(shareLinks().teacher)}</code><br>修改程式後，請到「部署 → 管理部署作業 → 編輯 → 新版本」，網址就不會改變。</p>
     </section></div>`;
 }
+function tFilms(){const d=T.films;if(!d)return "";
+  return `<p class="t-who t-films"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="3.4"/><path d="M10 9.2v5.6l5-2.8z" fill="currentColor"/></svg><span>影片播放次數：${FILMS.map(f=>`${f.id==="demon"?f.title+f.tag:f.tag} <b>${(+d[f.id]||0).toLocaleString("zh-TW")}</b> 次`).join("・")}</span></p>`}
 function tVisits(){const v=T.visits;if(!v||!(v.total>0))return "";const f=Math.min(v.total,v.family||0),n=x=>Number(x).toLocaleString("zh-TW");
   return `<p class="t-who t-visits">${ICONS.people||""}<span>累計使用人次：<b>${n(v.total)}</b>（教師學生區 ${n(v.total-f)}・家長親子區 ${n(f)}）</span></p>`}
 function tAdmin(){return !T.me||T.me.role==="admin"}
