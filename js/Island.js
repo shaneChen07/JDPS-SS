@@ -13154,14 +13154,43 @@ if(FAMILY){const lb=document.querySelector('label[for="fName"]');if(lb)lb.textCo
   $("#saveHint").textContent="家長親子區不用登入，進度只存在這台裝置，不會傳給學校老師。兄弟姊妹用不同的暱稱，就會各自保存進度。";
   const sc=document.querySelector(".welcome-school");if(sc)sc.append("・家長親子區")}
 {const zl=document.getElementById("zoneLink");if(zl){zl.href=zoneHref(FAMILY?"":"family");zl.target=zoneTarget();zl.querySelector("span").textContent=FAMILY?"老師、學生請由此進入":"家長親子區（免登入）"}}
-/* 新島嶼預告影片：預設用 GitHub Pages 上的檔案（Apps Script 版放不下影片） */
-const TEASER=(()=>{let t=null;try{t=GASIsland.teaser&&GASIsland.teaser()}catch(e){}const b="https://shanechen07.github.io/JDPS-SS/video/";return t||{src:b+"asia-trailer.mp4",poster:b+"asia-poster.webp",thumb:b+"asia-thumb.webp"}})();
-{const im=document.getElementById("teaserThumb"),show=v=>["teaserCard","mapTeaser","menuTeaser"].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=!v});if(im){im.onload=()=>{const m=document.getElementById("mapTeaserThumb");if(m)m.src=TEASER.thumb;show(true)};im.onerror=()=>show(false);im.src=TEASER.thumb}}
+/* 影片：排第一的是前導影片（首頁卡片、地圖按鈕）。預設用 GitHub Pages 上的檔案（Apps Script 版放不下影片），縮圖讀得到才顯示 */
+const FILM_URL=(()=>{try{return GASIsland.video}catch(e){}})()||"https://shanechen07.github.io/JDPS-SS/video/";
+const FILMS=[
+  {id:"demon",src:"demon-film.mp4",poster:"demon-film-poster.webp",thumb:"demon-film-thumb.webp",tag:"前導影片",title:"惡魔島",line:"惡魔島，準備好登島了嗎？",time:"1 分鐘",
+   note:"從 3D 地圖右上方的「惡魔島」，或冒險日誌的紫色按鈕登島。每個單元有 10 題難題，還有魔島限定裝備等你來拿！"},
+  {id:"asia",src:"asia-trailer.mp4",poster:"asia-poster.webp",thumb:"asia-thumb.webp",tag:"新島嶼預告",title:"從臺灣出發，環遊亞洲",line:"從臺灣出發・環遊亞洲",time:"1 分 35 秒",
+   note:"下一段冒險正在準備中：從臺北 101 出發，飛越亞洲各地的地標。新島嶼敬請期待！"}];
+const filmsOn=()=>FILMS.filter(f=>f.ok);
+const filmThumb=f=>`<span class="tz-thumb"><img src="${FILM_URL+f.thumb}" alt="" width="480" height="270" decoding="async"><i class="tz-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4C8.9 4.3 8 4.8 8 5.6Z" fill="currentColor"/></svg></i></span>`;
+function filmsReady(){
+  const f=FILMS.find(x=>!x.done||x.ok);if(f&&!f.done)return;
+  for(const id of ["teaserCard","mapTeaser"]){const e=document.getElementById(id);if(!e)continue;e.hidden=!f;if(!f)continue;
+    e.dataset.film=f.id;e.setAttribute("aria-label",`播放${f.tag}：${f.title}`);e.querySelector("img").src=FILM_URL+f.thumb}
+  if(f){$("#teaserKind").textContent=f.tag;$("#teaserLine").textContent=f.line;$("#mapTeaserText").textContent=f.tag}
+  if(typeof menuFilms==="function")menuFilms();
+}
+for(const f of FILMS){const im=new Image(),end=ok=>{f.ok=ok;f.done=true;filmsReady()};im.onload=()=>end(true);im.onerror=()=>end(false);im.src=FILM_URL+f.thumb}
 let teaserMusic=false;
-function openTeaser(){const v=$("#teaserVideo");if(!v)return;const mn=document.getElementById("menu");if(mn)mn.open=false;if(!v.getAttribute("src")){v.poster=TEASER.poster;v.src=TEASER.src}
-  teaserMusic=!!STORE.music;if(teaserMusic&&ACT.music)ACT.music();
-  $("#teaserMsg").hidden=true;v.onerror=()=>{const m=$("#teaserMsg");m.textContent="影片暫時無法播放，請確認網路連線後再試一次。";m.hidden=false};
-  openLayer("teaser");try{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+function openTeaser(id){
+  const v=$("#teaserVideo"),on=filmsOn(),f=on.find(x=>x.id===id)||on[0];if(!v||!f)return;
+  if($("#teaser").hidden){teaserMusic=!!STORE.music;if(teaserMusic&&ACT.music)ACT.music()}
+  $("#teaserTag").textContent=f.tag;$("#teaserTitle").textContent=f.title;$("#teaserNote").textContent=f.note;
+  $("#teaserMore").innerHTML=on.filter(x=>x!==f).map(x=>`<button type="button" class="film-next" data-act="teaser" data-film="${x.id}">${filmThumb(x)}<span><small>${x.tag}・${x.time}</small><b>${x.title}</b></span></button>`).join("");
+  const m=$("#teaserMsg");m.hidden=true;
+  if(v.dataset.film!==f.id){v.pause();v.dataset.film=f.id;v.poster=FILM_URL+f.poster;v.src=FILM_URL+f.src}
+  v.onerror=()=>{m.textContent="影片暫時無法播放，請確認網路連線後再試一次。";m.hidden=false};
+  v.onended=()=>v.load();
+  openLayer("teaser");try{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
+}
+/* 選單：影片縮圖、收藏進度（打開選單時更新） */
+function menuFilms(){const on=filmsOn();$("#menuFilms").hidden=!on.length;$("#mnFilms").innerHTML=on.map(f=>`<button type="button" data-act="teaser" data-film="${f.id}" role="menuitem">${filmThumb(f).replace("</i></span>",`</i><u>${f.time}</u></span>`)}<b>${f.id==="demon"?f.title+f.tag:f.tag}</b></button>`).join("")}
+function menuSync(){
+  const r=rec(),n=doneOf(r),all=LEVELS.length,set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
+  set("mnAlbum",`${n}／${all} 枚`);set("mnGear",r?`${gearOwned(r).length}／${gearSeen(r).length} 件`:"試穿、強化");set("mnBoard",boardOff()?"暫不開放":"看同班名次");set("mnCert",n<all?`還差 ${all-n} 關`:"可以領取");
+}
+{const m=document.getElementById("menu");m.querySelector("summary").addEventListener("click",()=>{if(!m.open){menuSync();m.querySelector(".menu-list").scrollTop=0}});
+ m.addEventListener("keydown",e=>{if(e.key==="Escape"&&m.open){m.open=false;m.querySelector("summary").focus()}})}
 function teaserClosed(){const v=$("#teaserVideo");if(v)v.pause();if(teaserMusic&&!STORE.music&&ACT.music)ACT.music();teaserMusic=false}
 function openSetup(pre){
   const r=rec();pickedJob=r?r.job:null;if(r)pickedLook=/G$/.test(r.job)?"g":"b";{const V0=pre&&VERSIONS[pre]?VERSIONS[pre]:r?VERSIONS[r.ver]:VERSIONS[STORE.lastVer];VP={subj:V0?V0.subj:null,pub:V0?V0.pub:null,sem:V0?V0.sem:null}}
@@ -13690,7 +13719,7 @@ const ACT={
   code(){closeLayer("sync");openCode()},
   "copy-code"(){const box=$("#codeBox");const msg=$("#codeMsg");Promise.resolve().then(()=>navigator.clipboard.writeText(box.value)).then(()=>{msg.textContent="已複製！貼給老師就完成了。"},()=>{box.focus();box.select();msg.textContent="已選取代碼，請長按或按 Ctrl＋C 複製。"})},
   "sync-info"(){openSyncInfo()},
-  teaser(){openTeaser()},
+  teaser(b){openTeaser(b&&b.dataset.film)},
   resync(){closeLayer("sync");restoreRemote()},
   help(){openLayer("help")},
   credits(){openLayer("credits")},

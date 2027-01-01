@@ -116,7 +116,9 @@ const ArenaModel=(()=>{
  function pin(w,proj,put,hit){
   const el=$('#arenaPin'),g=w.arenaModel?.obj
   const pos=g&&w.decor.visible&&proj(g.position,1.99)
-  if(!pos||pos.x<42||pos.x>w.w-42||pos.y<39||pos.y>w.h-28||hit([pos.x-37,pos.y-31,pos.x+37,pos.y])){el.hidden=true;return}
+  if(!pos||pos.x<42||pos.x>w.w-42||pos.y<39||pos.y>w.h-28){el.hidden=true;return}
+  DemonIsle.dodge(pos)
+  if(hit([pos.x-37,pos.y-31,pos.x+37,pos.y])){el.hidden=true;return}
   el.hidden=false;put(el,pos)
  }
  // Derive a local bounding box from the real item meshes. The orbit follows

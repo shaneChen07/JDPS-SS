@@ -35,12 +35,14 @@ const DemonIsle=(()=>{
   if(n-barT>700){barT=n;const o=$('#world').getBoundingClientRect();bars=[...document.querySelectorAll('.chart-top>*')].filter(e=>!e.hidden).map(e=>{const r=e.getBoundingClientRect();return[r.left-o.left,r.top-o.top,r.right-o.left,r.bottom-o.top]})}
   return bars
  }
+ function dodge(pos){for(const[l,t,r,b]of toolbar())if(pos.x+40>l&&pos.x-40<r&&pos.y>t&&pos.y-36<b){pos.y=b+38;break}}
  function pin(w,proj,put,hit){
   const el=$('#demonPin'),g=w.demonModel?.obj,pos=g&&w.decor.visible&&proj(g.position,2.6)
+  if(pos&&pos.y<39&&(proj(g.position,0)?.y||0)>60)pos.y=39 // 螢幕比較矮時，島的頂端剛好超出一點：名牌留在畫面裡
   if(!pos||pos.x<42||pos.x>w.w-42||pos.y<39||pos.y>w.h-28){el.hidden=true;return}
-  for(const[l,t,r,b]of toolbar())if(pos.x+40>l&&pos.x-40<r&&pos.y>t&&pos.y-36<b){pos.y=b+38;break}
+  dodge(pos)
   if(hit([pos.x-37,pos.y-31,pos.x+37,pos.y])){el.hidden=true;return}
   el.hidden=false;put(el,pos)
  }
- return {place,again,pin,spot}
+ return {place,again,pin,spot,dodge}
 })()
